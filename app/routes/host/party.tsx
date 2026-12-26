@@ -7,6 +7,7 @@ import styles from '~/host/host.module.css';
 import { inviteText, ReachOut } from '~/host/reach-out';
 import { ActionButton } from '~/host/ui';
 import { addCoHost, guestList, hostsFor, recordContact, removeCoHost, requireParty, tagGoing } from '~/hosting.server';
+import { inviteLink } from '~/links';
 import { NEXT_PARTY } from '~/vocabulary';
 import { dayLabel, endOf, hoursLabel, stampLabel, timeLabel } from '~/when';
 import type { Route } from './+types/party';
@@ -239,7 +240,7 @@ function GuestRow({
   party: { id: string; title: string; when: string };
   origin: string;
 }) {
-  const link = `${origin}/i/${guest.token}`;
+  const link = inviteLink(origin, party.id, guest.token);
   return (
     <li>
       <div className={styles.who}>

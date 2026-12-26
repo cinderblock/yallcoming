@@ -6,6 +6,7 @@ import bodyFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-l
 import type { ReactNode } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import type { Route } from './+types/root';
+import { openKey } from './links';
 import { Poster, PosterTitle } from './poster/poster';
 import styles from './poster/poster.module.css';
 
@@ -16,10 +17,11 @@ export const links: Route.LinksFunction = () => [preload(displayFont), preload(b
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    // Host pages set their light or dark mode on <html> before React starts.
+    // Host pages set their light or dark mode on <html> before React starts, and personal links their progress.
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        <script dangerouslySetInnerHTML={{ __html: openKey }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/icon-192.png" />
         <link rel="apple-touch-icon" href="/icon-192.png" />

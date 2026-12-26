@@ -7,7 +7,7 @@ A party tool you host yourself, one instance per household or friend group. It r
 ## People belong to an instance
 
 - Each instance keeps its own list of people. Nothing is shared between instances except what a combined party needs.
-- Guests have no account. A personal link signs them in as themselves.
+- Guests have no account. A personal link signs their browser in as them.
 - Whoever holds a link can answer as that guest, so the page never shows contact details.
 - Opening a link never changes an answer. Chat apps fetch links to build previews, so only a button press counts.
 - Every invite records which host sent it.
@@ -41,6 +41,9 @@ A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted
 
 ## Decisions
 
+- **No secret is ever in a path.** An invite is `/p/<party>#<key>`, a guest's icon opens `/home#<key>`, and a host's one-time link is `/welcome#<key>`. Browsers don't send what's after the `#`, so keys stay out of server logs, analytics, and referrers. A script in the page's head swaps a guest's key for a cookie and takes it out of the address bar.
+- **A party's address alone shows only its name, date, and look.** That's enough for a link preview. The place, details, names, and answers wait for the key.
+- **Every form a guest sends says which invite it was drawn for,** so a page left open can't answer for whoever's link was opened next in that browser.
 - **The Home Screen icon is the instance, not a party.** It opens a guest's own page with all their parties here. Any of a guest's invite links leads to that page, so holding one link means being that guest.
 - **The first host** gets in through a one-time link from `bun run add-host`. It lasts a day and is stored as a hash. Other hosts get a link made in People, which lasts three days. Hosts sign in with passkeys.
 - **The session secret is derived from the push signing key,** so an instance has one secret to set up.
@@ -65,7 +68,7 @@ A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted
 - `cf deploy` stops in CI ("last updated via the script API") when the Worker, or a secret on it, was last changed through the API. The deploy script passes `--force`: this repo is the source of the Worker's code and settings, and secrets are kept.
 - The party page with 40 guests doesn't fit the free plan's 10 ms of CPU time. Measured 2026-12-25: 80 warm loads took a median of 15 ms and at most 74 ms; 40 loads right after a deploy took a median of 18 ms and at most 221 ms. The full page with the host tools and new look, measured the same day with `cf observability tail --worker`: 80 loads took a median of 15 ms, a 90th percentile of 24 ms, and at most 367 ms.
 - The push signing key is any 32 random bytes; the public half is computed from it.
-- An iPhone Home Screen app opens at the address in its manifest and doesn't share Safari's cookies, so each guest's manifest points at their own page.
+- An iPhone Home Screen app opens at the address in its manifest and doesn't share Safari's cookies, so the manifest's address holds the guest's key after the `#`. The manifest link needs `crossorigin="use-credentials"`, or browsers fetch it without the guest's cookie. Neither has been tried on a real iPhone yet.
 - D1's `batch` returns rows keyed by column name, so a join that selects two columns with the same name mixes them up. Use separate queries for those.
 - D1 allows 100 variables in a query, so long inserts are split up.
 - React can't load in the Workers test runner. Keep code that needs it out of `*.server.ts` files that have tests.

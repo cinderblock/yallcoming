@@ -6,6 +6,7 @@ import { inviteText, ReachOut } from '~/host/reach-out';
 import { ConfirmButton, Outcome } from '~/host/ui';
 import { contactHistory, removeGuest, requireGuest, requireParty } from '~/hosting.server';
 import { type Choice, rsvpData, saveAnswer } from '~/invites.server';
+import { inviteLink } from '~/links';
 import { dayLabel, stampLabel, timeLabel } from '~/when';
 import type { Route } from './+types/guest';
 
@@ -28,7 +29,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       email: person.email,
       lastContact: last ? stampLabel(last, party.timeZone) : null,
     },
-    link: `${new URL(request.url).origin}/i/${invite.token}`,
+    link: inviteLink(new URL(request.url).origin, party.id, invite.token),
     rsvp: rsvpData(invite, party),
     history: history.map(({ id, via, by, at }) => ({ id, via, by, at: stampLabel(at, party.timeZone) })),
   };

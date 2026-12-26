@@ -12,7 +12,7 @@ test('the calendar file follows the format', () => {
       endsAt: null,
       cancelledAt: null,
     },
-    'https://party.example/i/token',
+    'https://party.example/p/abc#token',
   );
   expect(file).toContain('\r\nDTSTART:20270110T030000Z\r\n');
   expect(file).toContain('\r\nSUMMARY:Chili\\, beans\\; and pie\r\n');

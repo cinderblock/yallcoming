@@ -131,7 +131,7 @@ test('hosts and inviters can’t be deleted, and guests can', async () => {
 });
 
 test('host links expire, and only their hash is stored', async () => {
-  const token = (await createHostLink({ id: 'ada', name: 'Ada Marsh' })).replace('/welcome/', '');
+  const token = (await createHostLink({ id: 'ada', name: 'Ada Marsh' })).replace('/welcome#', '');
   expect(await hostForLink(token)).toEqual({ id: 'ada', name: 'Ada Marsh' });
   expect(await hostForLink('nope')).toBeUndefined();
   expect(JSON.stringify(await db.select().from(hostLink))).not.toContain(token);

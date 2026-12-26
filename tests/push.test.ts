@@ -8,7 +8,7 @@ import { isPushEndpoint, sendPush, vapidPublicKey } from '~/push.server';
 import { person, pushSubscription } from '~/schema';
 
 const endpoint = 'https://web.push.apple.com/abc';
-const notification = { title: 'Movie Night', body: 'New start time', path: '/i/abc' };
+const notification = { title: 'Movie Night', body: 'New start time', path: '/p/abc#key' };
 
 /** What a browser holds for one subscription. */
 function device() {

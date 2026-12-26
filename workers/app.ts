@@ -9,7 +9,7 @@ export default {
     const headers = new Headers(response.headers);
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('X-Frame-Options', 'DENY');
-    // Personal links are credentials: keep them out of other sites' logs, caches, and search engines.
+    // Pages are personal: keep them out of caches and search engines.
     headers.set('Referrer-Policy', 'same-origin');
     headers.set('X-Robots-Tag', 'noindex');
     if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'private, no-store');

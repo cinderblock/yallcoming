@@ -45,4 +45,4 @@ runSql(
   !values.remote,
 );
 
-console.log(`${values.url ?? 'http://localhost:5280'}/welcome/${token}`);
+console.log(`${values.url ?? 'http://localhost:5280'}/welcome#${token}`);

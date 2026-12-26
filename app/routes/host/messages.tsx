@@ -7,6 +7,7 @@ import styles from '~/host/host.module.css';
 import { ReachOut } from '~/host/reach-out';
 import { Outcome } from '~/host/ui';
 import { guestList, messagesFor, requireParty } from '~/hosting.server';
+import { inviteLink } from '~/links';
 import { type Audience, audiences } from '~/vocabulary';
 import { queueMessage, sendQueued } from '~/send.server';
 import { dayLabel, hoursLabel, stampLabel } from '~/when';
@@ -108,7 +109,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
                   <summary>Send it to them yourself</summary>
                   <ul className={styles.rows}>
                     {message.unreached.map(guest => {
-                      const link = `${origin}/i/${guest.token}`;
+                      const link = inviteLink(origin, party.id, guest.token);
                       return (
                         <li key={guest.inviteId}>
                           <span className={styles.who}>{guest.name}</span>

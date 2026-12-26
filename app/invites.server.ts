@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { db } from './db.server';
 import { oneOf, text } from './form';
@@ -18,15 +18,32 @@ import {
   reaction,
 } from './schema';
 import { nameDisplays, reactionEmoji, statuses } from './vocabulary';
-import { newToken } from './tokens.server';
 import { dayLabel, endOf, hoursLabel, stampLabel, timeChoices, timeLabel } from './when';
 
 const inviter = alias(person, 'inviter');
 const answerer = alias(person, 'answerer');
 
-/** The invite behind a personal link, or a 404. */
-export async function requireInvite(token: string) {
-  const row = await db
+/** A party anyone with its address may see the outside of, or a 404. */
+export async function requirePublicParty(id: string): Promise<Party> {
+  const row = await db.select().from(party).where(eq(party.id, id)).get();
+  if (!row) throw new Response('Not found', { status: 404 });
+  return row;
+}
+
+/**
+ * What the page shows before it knows who is looking. Anyone with the address
+ * gets this, so no place, names, or details.
+ */
+export const outsideOf = (party: Party) => ({
+  title: party.title,
+  theme: party.theme,
+  day: dayLabel(party.startsAt, party.timeZone),
+  hours: hoursLabel(party),
+});
+
+/** One person's invite to a party. */
+export function findInvite(partyId: string, personId: string) {
+  return db
     .select({
       invite,
       party,
@@ -39,10 +56,8 @@ export async function requireInvite(token: string) {
     .innerJoin(person, eq(person.id, invite.personId))
     .innerJoin(inviter, eq(inviter.id, invite.invitedBy))
     .leftJoin(answerer, eq(answerer.id, invite.answeredBy))
-    .where(eq(invite.token, token))
+    .where(and(eq(invite.partyId, partyId), eq(invite.personId, personId)))
     .get();
-  if (!row) throw new Response('Not found', { status: 404 });
-  return row;
 }
 
 /**
@@ -280,35 +295,10 @@ export async function saveContribution(party: Party, personId: string, form: For
   throw new Response('Unknown action', { status: 400 });
 }
 
-/** The page with all of a guest's parties. Like an invite, its link is what says who they are. */
-export async function homePath(personId: string): Promise<string> {
-  const find = () => db.select({ token: person.homeToken }).from(person).where(eq(person.id, personId)).get();
-  let token = (await find())?.token;
-  if (!token) {
-    await db
-      .update(person)
-      .set({ homeToken: newToken(16) })
-      .where(and(eq(person.id, personId), isNull(person.homeToken)));
-    token = (await find())!.token;
-  }
-  return `/home/${token}`;
-}
-
-/** The guest behind a home link, or a 404. */
-export async function requireGuestHome(token: string) {
-  const guest = await db
-    .select({ id: person.id, name: person.name })
-    .from(person)
-    .where(eq(person.homeToken, token))
-    .get();
-  if (!guest) throw new Response('Not found', { status: 404 });
-  return guest;
-}
-
 /** Every party a guest was invited to: what's coming up, soonest first, then the past, latest first. */
 export async function guestParties(personId: string) {
   const rows = await db
-    .select({ token: invite.token, status: invite.status, party })
+    .select({ status: invite.status, party })
     .from(invite)
     .innerJoin(party, eq(party.id, invite.partyId))
     .where(eq(invite.personId, personId))

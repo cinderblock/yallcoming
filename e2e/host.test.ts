@@ -66,7 +66,7 @@ test('a host gets in, throws a party, and hears from a guest', async ({ page, br
   const text = page.getByRole('link', { name: 'Text' });
   const sms = decodeURIComponent((await text.getAttribute('href'))!);
   expect(sms).toContain(`sms:+1415${digits}?&body=Hi Fern! You’re invited to Porch Supper,`);
-  const invite = /http\S+\/i\/\S+/.exec(sms)![0];
+  const invite = /http\S+\/p\/\S+#\S+/.exec(sms)![0];
 
   // Copying is one way to reach a guest; answering for them is another.
   const phone = await browser.newPage();

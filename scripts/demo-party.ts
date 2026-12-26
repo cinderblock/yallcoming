@@ -7,6 +7,8 @@
  */
 import { parseArgs } from 'node:util';
 import { type ThemeId, themeIds } from '../app/themes';
+import { inviteLink } from '../app/links';
+import { newToken } from '../app/tokens.server';
 import { quote, runSql } from './database';
 
 const { values } = parseArgs({
@@ -22,7 +24,6 @@ const base = values.url ?? 'http://localhost:5280';
 
 const insert = (table: string, row: Record<string, string | null>) =>
   `INSERT INTO ${table} (${Object.keys(row).join(', ')}) VALUES (${Object.values(row).map(quote).join(', ')});`;
-const newToken = () => Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64url');
 
 const FIRST = ['Ada', 'Bruno', 'Chidi', 'Dolores', 'Emeka', 'Fern', 'Goldie', 'Hiro'];
 const LAST = ['Marsh', 'Okafor', 'Pine', 'Quill', 'Rossi'];
@@ -34,7 +35,7 @@ const addPerson = (name: string) => {
   return id;
 };
 
-const partyId = crypto.randomUUID();
+const partyId = newToken(8);
 const startsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
 startsAt.setUTCHours(3, 0, 0, 0);
 sql.push(
@@ -59,7 +60,7 @@ const guests = Array.from({ length: 40 }, (_, i) =>
   addPerson(`${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length)]}`),
 );
 const tokens = guests.map((guest, i) => {
-  const token = newToken();
+  const token = newToken(16);
   // The first guest hasn't answered; that link is the one printed.
   const status = i === 0 ? null : ['going', 'going', 'maybe', 'no'][i % 4]!;
   sql.push(
@@ -106,4 +107,4 @@ for (const [i, emoji] of ['🎉', '🎉', '🎉', '❤️', '🔥'].entries()) {
 
 runSql(sql, !values.remote);
 
-console.log(`${base}/i/${tokens[0]}`);
+console.log(inviteLink(base, partyId, tokens[0]!));

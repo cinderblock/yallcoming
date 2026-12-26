@@ -91,7 +91,7 @@ export async function createHostLink(who: { id: string; name: string }): Promise
       expiresAt: new Date(now.getTime() + HOST_LINK_DAYS * 24 * 60 * 60 * 1000).toISOString(),
     }),
   ]);
-  return `/welcome/${token}`;
+  return `/welcome#${token}`;
 }
 
 export async function currentHost(request: Request) {

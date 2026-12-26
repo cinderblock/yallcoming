@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { type AnySQLiteColumn, index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 import { themeIds } from './themes';
+import { newToken } from './tokens.server';
 import { audiences, nameDisplays, reactionEmoji, statuses } from './vocabulary';
 
 const id = () =>
@@ -20,7 +21,7 @@ export const person = sqliteTable('person', {
   phone: text().notNull().default(''),
   email: text().notNull().default(''),
   notes: text().notNull().default(''),
-  /** The link to all of this guest's parties, which is what a Home Screen icon opens. Made when first needed. */
+  /** Signs a browser in as this guest. It's in their Home Screen icon and their cookie. Made when first needed. */
   homeToken: text().unique(),
   createdAt: createdAt(),
 });
@@ -36,7 +37,10 @@ export const personTag = sqliteTable('person_tag', { personId: personId(), tag: 
 ]);
 
 export const party = sqliteTable('party', {
-  id: id(),
+  /** In every invite link, so it's short. It isn't secret, but nobody can guess it. */
+  id: text()
+    .primaryKey()
+    .$defaultFn(() => newToken(8)),
   title: text().notNull(),
   description: text().notNull().default(''),
   location: text().notNull().default(''),

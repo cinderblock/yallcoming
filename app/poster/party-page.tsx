@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useFetcher } from 'react-router';
 import type { PartyPageData } from '~/invites.server';
+import { AsGuest } from './acting-as';
 import { Poster, PosterTitle } from './poster';
 import styles from './poster.module.css';
 
@@ -158,6 +159,7 @@ function BringItem({ item, moderating }: { item: Item; moderating: boolean }) {
       </div>
       {button && (
         <fetcher.Form method="post">
+          <AsGuest />
           <input type="hidden" name="item" value={item.id} />
           <button
             className={button.quiet ? styles.quiet : styles.button}
@@ -188,6 +190,7 @@ function Adder({ needing }: { needing: boolean }) {
   const form = useClearedForm(fetcher);
   return (
     <fetcher.Form method="post" ref={form}>
+      <AsGuest />
       <input type="hidden" name="intent" value={needing ? 'need' : 'bring'} />
       <div className={styles.adder}>
         <input
@@ -228,6 +231,7 @@ function Talk({
           ))}
         </div>
         <fetcher.Form method="post" ref={form} className={styles.composer} style={{ width: '100%', margin: 0 }}>
+          <AsGuest />
           <input type="hidden" name="intent" value="comment" />
           <textarea
             className={styles.input}
@@ -267,6 +271,7 @@ function DeleteComment({ id }: { id: string }) {
   const fetcher = useFetcher<Result>();
   return (
     <fetcher.Form method="post">
+      <AsGuest />
       <input type="hidden" name="comment" value={id} />
       <button className={styles.quiet} name="intent" value="delete-comment" disabled={fetcher.state !== 'idle'}>
         Delete
@@ -292,6 +297,7 @@ function Reaction({ emoji, count, mine }: { emoji: string; count: number; mine: 
   const total = count + (pending ? (mine ? -1 : 1) : 0);
   return (
     <fetcher.Form method="post">
+      <AsGuest />
       <input type="hidden" name="emoji" value={emoji} />
       <button
         className={styles.reaction}

@@ -3,6 +3,7 @@ import { Form, useNavigation } from 'react-router';
 import type { Choice, RsvpData } from '~/invites.server';
 import { guestName } from '~/guest-name';
 import type { NameDisplay, Status } from '~/vocabulary';
+import { AsGuest } from './acting-as';
 import { Problem } from './party-page';
 import styles from './poster.module.css';
 
@@ -33,6 +34,7 @@ export function Rsvp({ rsvp, name, partyTitle, day, hours, answererName, result 
         Y’all coming?
       </h2>
       <Form method="post" replace preventScrollReset>
+        <AsGuest />
         <input type="hidden" name="intent" value="answer" />
         <div className={styles.answers} data-status={shown ?? ''}>
           {answers.map(({ value, label }) => (
@@ -95,6 +97,7 @@ function Details({ rsvp, name, answererName, result }: Pick<RsvpProps, 'rsvp' | 
       onChange={() => setEdited(true)}
       onSubmit={() => setEdited(false)}
     >
+      <AsGuest />
       <input type="hidden" name="intent" value="details" />
       <input type="hidden" name="details" value="yes" />
       {answererName && <p>{answererName} answered for you. Change anything that’s wrong.</p>}

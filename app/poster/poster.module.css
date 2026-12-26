@@ -176,6 +176,28 @@
   font-weight: 700;
 }
 
+/* How opening a personal link is going */
+
+.keyNone,
+.keyOpening,
+.keyBad,
+.keyFailed {
+  margin: 0;
+}
+
+.keyOpening,
+.keyBad,
+.keyFailed,
+:global(html[data-key]) .keyNone {
+  display: none;
+}
+
+:global(html[data-key='opening']) .keyOpening,
+:global(html[data-key='bad']) .keyBad,
+:global(html[data-key='failed']) .keyFailed {
+  display: block;
+}
+
 /* Answers */
 
 .answers {

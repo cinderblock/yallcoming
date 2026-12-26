@@ -1,8 +1,21 @@
 import { waitUntil } from 'cloudflare:workers';
 import { data, Link } from 'react-router';
-import { homePath, partyPage, requireInvite, rsvpData, saveAnswer, saveContribution } from '~/invites.server';
+import { currentGuest } from '~/guests.server';
+import {
+  findInvite,
+  outsideOf,
+  partyPage,
+  requirePublicParty,
+  rsvpData,
+  saveAnswer,
+  saveContribution,
+} from '~/invites.server';
+import { guestManifest } from '~/manifest';
 import { Notifications } from '~/notifications';
+import { ActingAs, AsGuest } from '~/poster/acting-as';
+import { OpenInvite } from '~/poster/open-invite';
 import { PartyPage } from '~/poster/party-page';
+import { Poster, PosterTitle } from '~/poster/poster';
 import styles from '~/poster/poster.module.css';
 import { Rsvp } from '~/poster/rsvp';
 import { vapidPublicKey } from '~/push.server';
@@ -14,12 +27,17 @@ import { endOf } from '~/when';
 import type { Route } from './+types/invite';
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const { invite, party, guest, inviterName, answererName } = await requireInvite(params.token);
+  const [found, viewer] = await Promise.all([requirePublicParty(params.party), currentGuest(request)]);
+  const { origin } = new URL(request.url);
+  const outside = outsideOf(found);
+  const row = viewer && (await findInvite(found.id, viewer.id));
+  if (!row) return { origin, outside, inside: null };
+
+  const { invite, party, guest, inviterName, answererName } = row;
   const page = await partyPage(party, { personId: guest.id, inviteId: invite.id });
-  return {
-    token: params.token,
-    home: await homePath(guest.id),
-    origin: new URL(request.url).origin,
+  const inside = {
+    partyId: party.id,
+    inviteId: invite.id,
     guestName: guest.name,
     inviterName,
     answererName,
@@ -28,14 +46,20 @@ export async function loader({ request, params }: Route.LoaderArgs) {
     wantsNext: page.over && (await hasTag(guest.id, NEXT_PARTY)),
     pushKey: vapidPublicKey(),
   };
+  return { origin, outside, inside };
 }
 
 const answerText = { going: 'is going', maybe: 'might come', no: 'can’t go' };
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const row = await requireInvite(params.token);
-  const { party, guest, invite } = row;
+  const viewer = await currentGuest(request);
+  const row = viewer && (await findInvite(params.party, viewer.id));
   const form = await request.formData();
+  // Another guest's link may have been opened in this browser since the page loaded.
+  if (!row || form.get('as') !== row.invite.id) {
+    return data({ error: 'Open your invite link again, then retry.', intent: '' }, { status: 403 });
+  }
+  const { party, guest, invite } = row;
   const intent = String(form.get('intent'));
   const origin = new URL(request.url).origin;
   const tellHost = (body: string) =>
@@ -64,22 +88,53 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: 'Y’all Coming' }];
-  const { page, origin, inviterName, token } = loaderData;
+  const { outside, origin, inside } = loaderData;
   return [
-    { title: page.title },
-    { name: 'theme-color', content: themes[page.theme].paper },
-    { property: 'og:title', content: page.title },
-    { property: 'og:description', content: `${page.day}, ${page.hours}. ${inviterName} invited you.` },
-    { property: 'og:image', content: `${origin}/cards/${page.theme}.png` },
+    { title: outside.title },
+    { name: 'theme-color', content: themes[outside.theme].paper },
+    { property: 'og:title', content: outside.title },
+    { property: 'og:description', content: `${outside.day}, ${outside.hours}` },
+    { property: 'og:image', content: `${origin}/cards/${outside.theme}.png` },
     { property: 'og:image:width', content: '1200' },
     { property: 'og:image:height', content: '630' },
     { name: 'twitter:card', content: 'summary_large_image' },
-    { tagName: 'link', rel: 'manifest', href: `${loaderData.home}/manifest.webmanifest` },
+    ...(inside ? [guestManifest] : []),
   ];
 }
 
-export default function Invite({ loaderData, actionData }: Route.ComponentProps) {
-  const { page, rsvp, token, guestName, inviterName, answererName } = loaderData;
+export default function Invite({ loaderData: { outside, inside }, actionData }: Route.ComponentProps) {
+  if (inside) {
+    return (
+      <ActingAs value={inside.inviteId}>
+        <Inside {...inside} result={actionData} />
+      </ActingAs>
+    );
+  }
+  return (
+    <Poster
+      theme={outside.theme}
+      lead={
+        <>
+          <PosterTitle>{outside.title}</PosterTitle>
+          <p className={styles.when}>
+            {outside.day}
+            <br />
+            {outside.hours}
+          </p>
+        </>
+      }
+    >
+      <OpenInvite />
+    </Poster>
+  );
+}
+
+type InsideProps = NonNullable<Route.ComponentProps['loaderData']['inside']> & {
+  result: Route.ComponentProps['actionData'];
+};
+
+function Inside(props: InsideProps) {
+  const { partyId, page, rsvp, guestName, inviterName, answererName, wantsNext, pushKey, result } = props;
   return (
     <PartyPage
       party={page}
@@ -88,13 +143,13 @@ export default function Invite({ loaderData, actionData }: Route.ComponentProps)
         !page.cancelled &&
         !page.over && (
           <p className={styles.where}>
-            <a href={`/i/${token}/party.ics`}>Add to calendar</a>
+            <a href={`/p/${partyId}/party.ics`}>Add to calendar</a>
           </p>
         )
       }
       rsvp={
         page.over ? (
-          <Over wantsNext={loaderData.wantsNext} />
+          <Over wantsNext={wantsNext} />
         ) : page.cancelled ? null : (
           <Rsvp
             rsvp={rsvp}
@@ -103,14 +158,14 @@ export default function Invite({ loaderData, actionData }: Route.ComponentProps)
             day={page.day}
             hours={page.hours}
             answererName={answererName}
-            result={actionData}
+            result={result}
           />
         )
       }
       after={
         <>
-          {!page.over && <Notifications url={`${loaderData.home}/push`} pushKey={loaderData.pushKey} />}
-          <Link to={loaderData.home}>All your parties</Link>
+          {!page.over && <Notifications url="/home/push" pushKey={pushKey} />}
+          <Link to="/home">All your parties</Link>
         </>
       }
     />
@@ -125,6 +180,7 @@ function Over({ wantsNext }: { wantsNext: boolean }) {
         <p className={styles.description}>You’re on the list for the next one.</p>
       ) : (
         <form method="post">
+          <AsGuest />
           <button className={styles.button} name="intent" value="next">
             Invite me to the next one
           </button>

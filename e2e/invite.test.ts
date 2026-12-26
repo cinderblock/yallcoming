@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { script } from './script';
 
+/** A guest's link, and the part of it that says nothing about them. */
 let link: string;
+let outside: string;
 test.beforeAll(({ baseURL }) => {
   link = script('demo-party', '--url', baseURL!);
+  outside = link.split('#')[0]!;
 });
 
 test('a guest answers from their personal link', async ({ page }) => {
@@ -13,6 +16,7 @@ test('a guest answers from their personal link', async ({ page }) => {
 
   await page.goto(link);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backyard Movie Night');
+  await expect(page).toHaveURL(outside);
   await expect(page.getByText('Hi Ada Marsh! Sasha Birch invited you to')).toBeVisible();
   // Looking is not answering.
   await expect(page.getByText('Ada Marsh (you)')).toBeHidden();
@@ -56,46 +60,92 @@ test('a guest joins in: a reaction, a comment, and something to bring', async ({
 test('the page works before its scripts load', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
+  // Opening the link needs a script, once. After that the browser is signed in.
   await page.goto(link);
+  await expect(page.getByText('Open the link your host sent you.')).toBeVisible();
+  await context.request.post('/key', { data: { key: link.split('#')[1] } });
+  await page.goto(outside);
   await page.getByRole('button', { name: 'Can’t go' }).click();
   await expect(page.getByRole('button', { name: 'Can’t go' })).toHaveAttribute('aria-pressed', 'true');
   await context.close();
 });
 
-test('the Home Screen icon opens all of a guest’s parties', async ({ page, request }) => {
+test('the Home Screen icon opens all of a guest’s parties', async ({ page, browser }) => {
   await page.goto(link);
-  const href = await page.locator('link[rel=manifest]').getAttribute('href');
-  const response = await request.get(href!);
+  const href = await page.locator('link[rel=manifest][crossorigin=use-credentials]').getAttribute('href');
+  const response = await page.request.get(href!);
   expect(response.headers()['content-type']).toBe('application/manifest+json');
   const manifest = await response.json();
   expect(manifest).toMatchObject({ name: 'Y’all Coming', display: 'standalone' });
-  await page.goto(manifest.start_url);
-  await page.getByRole('link', { name: 'Backyard Movie Night' }).click();
-  await expect(page).toHaveURL(link);
-  expect((await request.get('/icon-512.png')).ok()).toBe(true);
+  // An installed app on an iPhone starts without the browser's cookies.
+  const app = await browser.newPage();
+  await app.goto(manifest.start_url);
+  await expect(app).toHaveURL('/home');
+  await app.getByRole('link', { name: 'Backyard Movie Night' }).click();
+  await expect(app).toHaveURL(outside);
+  await expect(app.getByText('Hi Ada Marsh!')).toBeVisible();
+  expect((await page.request.get('/icon-512.png')).ok()).toBe(true);
 });
 
-test('the calendar file', async ({ request }) => {
-  const response = await request.get(`${link}/party.ics`);
-  expect(response.headers()['content-type']).toContain('text/calendar');
-  expect(await response.text()).toContain('SUMMARY:Backyard Movie Night');
+test('the calendar file has the address only for a guest', async ({ request }) => {
+  const file = async () => {
+    const response = await request.get(`${outside}/party.ics`);
+    expect(response.headers()['content-type']).toContain('text/calendar');
+    return response.text();
+  };
+  const anyone = await file();
+  expect(anyone).toContain('SUMMARY:Backyard Movie Night');
+  expect(anyone).not.toContain('Example Lane');
+  await request.post('/key', { data: { key: link.split('#')[1] } });
+  expect(await file()).toContain('LOCATION:12 Example Lane');
+});
+
+test('a party’s address alone shows only what and when', async ({ page, request }) => {
+  const html = await (await request.get(outside)).text();
+  expect(html).toContain('property="og:title" content="Backyard Movie Night"');
+  for (const secret of ['Example Lane', 'Popcorn', 'Rossi', 'Sasha']) expect(html).not.toContain(secret);
+  await page.goto(outside);
+  await expect(page.getByText('Open the link your host sent you.')).toBeVisible();
+  await page.goto(`${outside}#not-a-real-key-at-all`);
+  await expect(page.getByText('This link doesn’t work any more.')).toBeVisible();
+});
+
+test('no request has a key in its address', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', request => urls.push(request.url().split('#')[0]!, request.headers()['referer'] ?? ''));
+  await page.goto(link);
+  await page.getByRole('button', { name: 'Maybe' }).click();
+  await page.getByRole('link', { name: 'All your parties' }).click();
+  await expect(page.getByRole('heading', { name: 'Your parties' })).toBeVisible();
+  const { start_url } = await (await page.request.get('/home.webmanifest')).json();
+  for (const key of [link, start_url as string].map(one => one.split('#')[1]!)) {
+    expect(urls.filter(url => url.includes(key))).toEqual([]);
+  }
+});
+
+test('a page left open can’t answer for whoever’s link came next', async ({ page, context, baseURL }) => {
+  await page.goto(link);
+  await expect(page.getByRole('button', { name: 'Going' })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto(script('demo-party', '--url', baseURL!));
+  await expect(other.getByRole('button', { name: 'Going' })).toBeVisible();
+  await page.getByRole('button', { name: 'Maybe' }).click();
+  await expect(page.getByText('Open your invite link again, then retry.')).toBeVisible();
 });
 
 test('a bad link is a 404, and pages are never cached or indexed', async ({ request }) => {
-  expect((await request.get('/i/nope')).status()).toBe(404);
-  expect((await request.get('/home/nope')).status()).toBe(404);
+  expect((await request.get('/p/nope')).status()).toBe(404);
+  expect((await request.post('/key', { data: { key: 'nope' } })).status()).toBe(404);
   const headers = (await request.get(link)).headers();
   expect(headers['cache-control']).toBe('private, no-store');
   expect(headers['x-robots-tag']).toBe('noindex');
 });
 
-test('only a real push service can be subscribed', async ({ page, request }) => {
-  await page.goto(link);
-  const home = await page.getByRole('link', { name: 'All your parties' }).getAttribute('href');
-  const response = await request.post(`${home}/push`, {
-    data: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } },
-  });
-  expect(response.status()).toBe(400);
+test('only a real push service can be subscribed', async ({ request }) => {
+  const data = { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } };
+  expect((await request.post('/home/push', { data })).status()).toBe(401);
+  await request.post('/key', { data: { key: link.split('#')[1] } });
+  expect((await request.post('/home/push', { data })).status()).toBe(400);
 });
 
 test('health', async ({ request }) => {

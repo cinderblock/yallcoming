@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import { db } from './db.server';
+import { inviteLink } from './links';
 import { type Notification, sendPush } from './push.server';
 import {
   contact,
@@ -99,7 +100,14 @@ export async function sendQueued(origin: string): Promise<void> {
 async function deliver(row: typeof delivery.$inferSelect, origin: string): Promise<void> {
   const key = and(eq(delivery.messageId, row.messageId), eq(delivery.inviteId, row.inviteId));
   const found = await db
-    .select({ person, token: invite.token, title: party.title, body: message.body, sentBy: message.sentBy })
+    .select({
+      person,
+      token: invite.token,
+      partyId: party.id,
+      title: party.title,
+      body: message.body,
+      sentBy: message.sentBy,
+    })
     .from(delivery)
     .innerJoin(message, eq(message.id, delivery.messageId))
     .innerJoin(invite, eq(invite.id, delivery.inviteId))
@@ -110,7 +118,7 @@ async function deliver(row: typeof delivery.$inferSelect, origin: string): Promi
   // The guest or the party was deleted in the meantime.
   if (!found) return;
 
-  const notification = { title: found.title, body: found.body, path: `/i/${found.token}` };
+  const notification = { title: found.title, body: found.body, path: inviteLink('', found.partyId, found.token) };
   try {
     for (const channel of channels) {
       if (!(await channel.send(found.person, notification, origin))) continue;

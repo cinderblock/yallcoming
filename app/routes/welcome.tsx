@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useFetcher } from 'react-router';
 import { currentHost, hostForLink } from '~/auth.server';
 import { authClient } from '~/auth-client';
 import { Poster, PosterTitle } from '~/poster/poster';
 import styles from '~/poster/poster.module.css';
-import { useHydrated } from '~/use-hydrated';
 import type { Route } from './+types/welcome';
 
-export async function loader({ request, params }: Route.LoaderArgs) {
-  const [invited, current] = await Promise.all([hostForLink(params.token), currentHost(request)]);
+/** The page sends the key from after the link's `#`, and hears whose it is. */
+export async function action({ request }: Route.ActionArgs) {
+  const token = String((await request.formData()).get('token') ?? '');
+  const [invited, current] = await Promise.all([hostForLink(token), currentHost(request)]);
   return {
-    token: params.token,
+    token,
     name: invited?.name ?? null,
     signedInAs: current && current.id !== invited?.id ? current.name : null,
   };
@@ -17,8 +19,21 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
 export const meta = () => [{ title: 'Welcome, host' }, { name: 'theme-color', content: '#1b2a6b' }];
 
-export default function Welcome({ loaderData: { token, name, signedInAs } }: Route.ComponentProps) {
-  const hydrated = useHydrated();
+export default function Welcome() {
+  const { data, submit } = useFetcher<typeof action>();
+  useEffect(() => {
+    void submit({ token: window.location.hash.slice(1) }, { method: 'post' });
+  }, [submit]);
+  if (data) return <Opened {...data} />;
+  return (
+    <Poster theme="porch">
+      <PosterTitle>Welcome</PosterTitle>
+      <p className={styles.description}>Opening your link…</p>
+    </Poster>
+  );
+}
+
+function Opened({ token, name, signedInAs }: { token: string; name: string | null; signedInAs: string | null }) {
   const [state, setState] = useState<'ready' | 'working' | 'failed'>('ready');
   if (!name) {
     return (
@@ -51,7 +66,7 @@ export default function Welcome({ loaderData: { token, name, signedInAs } }: Rou
             there’s no password.
           </p>
           <div>
-            <button className={styles.button} onClick={create} disabled={!hydrated || state === 'working'}>
+            <button className={styles.button} onClick={create} disabled={state === 'working'}>
               Make a passkey
             </button>
             <div role="alert">{state === 'failed' && <p className={styles.error}>That didn’t work. Try again.</p>}</div>
