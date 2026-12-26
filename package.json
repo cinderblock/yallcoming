@@ -10,7 +10,7 @@
     "dev": "bun run db:migrate --local && vite dev",
     "build": "cf build",
     "preview": "vite preview",
-    "deploy": "bun run db:migrate --remote && cf deploy --prebuilt",
+    "deploy": "bun run db:migrate --remote && cf deploy --prebuilt --force",
     "demo-party": "bun scripts/demo-party.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "react-router typegen && tsc",

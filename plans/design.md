@@ -48,6 +48,7 @@ Parts a host turns on per party: a "bringing" list, photos, and contact sharing 
 
 - `@cloudflare/vite-plugin` 2 refuses `wrangler.jsonc`. This project uses `cloudflare.config.ts` and the `cf` tool. `cf` wants a database ID, not a name, so `scripts/database.ts` looks it up; locally the ID is made up.
 - `cf build --mode` fails for React Router projects ("does not currently support `--mode`"), so the browser tests call `react-router build --mode test`.
+- `cf deploy` stops in CI ("last updated via the script API") when the Worker, or a secret on it, was last changed through the API. The deploy script passes `--force`: this repo is the source of the Worker's code and settings, and secrets are kept.
 - The push signing key is any 32 random bytes; the public half is computed from it.
 - An iPhone Home Screen app opens at the address in its manifest, so each guest's manifest points at their personal link.
 
