@@ -52,6 +52,8 @@ It runs on [Cloudflare Workers](https://workers.cloudflare.com) with a D1 databa
 5. Run `bun run build && bun run deploy`. This also updates the database.
 6. Add a made-up party and get a link to open: `bun run demo-party --remote --url https://your-domain`.
 
+To deploy on every push instead, connect your fork to the Worker with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/). Use `bun run build` as the build command and `bun run deploy` as the deploy command.
+
 We haven't yet measured whether it fits Cloudflare's free plan.
 
 ## Develop
