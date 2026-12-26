@@ -107,7 +107,7 @@ test('a party’s address alone shows only what and when', async ({ page, reques
   await page.goto(outside);
   await expect(page.getByText('Open the link your host sent you.')).toBeVisible();
   await page.goto(`${outside}#not-a-real-key-at-all`);
-  await expect(page.getByText('This link doesn’t work any more.')).toBeVisible();
+  await expect(page.getByText('This link doesn’t work.')).toBeVisible();
 });
 
 test('no request has a key in its address', async ({ page }) => {
@@ -130,7 +130,9 @@ test('a page left open can’t answer for whoever’s link came next', async ({ 
   await other.goto(script('demo-party', '--url', baseURL!));
   await expect(other.getByRole('button', { name: 'Going' })).toBeVisible();
   await page.getByRole('button', { name: 'Maybe' }).click();
-  await expect(page.getByText('Open your invite link again, then retry.')).toBeVisible();
+  await expect(
+    page.getByText('Another invite was opened in this browser. Open your invite link and try again.'),
+  ).toBeVisible();
 });
 
 test('a bad link is a 404, and pages are never cached or indexed', async ({ request }) => {

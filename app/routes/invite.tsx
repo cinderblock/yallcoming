@@ -57,7 +57,10 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = await request.formData();
   // Another guest's link may have been opened in this browser since the page loaded.
   if (!row || form.get('as') !== row.invite.id) {
-    return data({ error: 'Open your invite link again, then retry.', intent: '' }, { status: 403 });
+    return data(
+      { error: 'Another invite was opened in this browser. Open your invite link and try again.', intent: '' },
+      { status: 403 },
+    );
   }
   const { party, guest, invite } = row;
   const intent = String(form.get('intent'));
