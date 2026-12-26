@@ -37,7 +37,7 @@ Parts a host turns on per party: a "bringing" list, photos, and contact sharing 
 
 ## Steps
 
-- [ ] 1. Test page: personal link, inviter name, RSVP, name privacy, and push signup are built. Still to do: measure CPU time on Workers, and try a push on a real iPhone.
+- [ ] 1. Test page: personal link, inviter name, RSVP, name privacy, and push signup are built. Deployed, and CPU time is measured. Still to do: try a push on a real iPhone.
 - [ ] 2. First usable party: people list, create a party, co-hosts, arrival and leaving times, who hasn't answered, answering for a guest, calendar file.
 - [ ] 3. Notifications: reminders, email, messages to all guests.
 - [ ] 4. Extras: reactions, comments, bringing list, album link, "next party" list, API.
@@ -49,6 +49,7 @@ Parts a host turns on per party: a "bringing" list, photos, and contact sharing 
 - `@cloudflare/vite-plugin` 2 refuses `wrangler.jsonc`. This project uses `cloudflare.config.ts` and the `cf` tool. `cf` wants a database ID, not a name, so `scripts/database.ts` looks it up; locally the ID is made up.
 - `cf build --mode` fails for React Router projects ("does not currently support `--mode`"), so the browser tests call `react-router build --mode test`.
 - `cf deploy` stops in CI ("last updated via the script API") when the Worker, or a secret on it, was last changed through the API. The deploy script passes `--force`: this repo is the source of the Worker's code and settings, and secrets are kept.
+- The party page with 40 guests doesn't fit the free plan's 10 ms of CPU time. Measured 2026-12-25: 80 warm loads took a median of 15 ms and at most 74 ms; 40 loads right after a deploy took a median of 18 ms and at most 221 ms.
 - The push signing key is any 32 random bytes; the public half is computed from it.
 - An iPhone Home Screen app opens at the address in its manifest, so each guest's manifest points at their personal link.
 

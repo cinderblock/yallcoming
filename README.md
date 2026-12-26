@@ -54,7 +54,7 @@ It runs on [Cloudflare Workers](https://workers.cloudflare.com) with a D1 databa
 
 To deploy on every push instead, connect your fork to the Worker with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/). Use `bun run build` as the build command and `bun run deploy` as the deploy command.
 
-We haven't yet measured whether it fits Cloudflare's free plan.
+You need Cloudflare's paid Workers plan. A party page takes about 15 ms of CPU time, and the free plan allows 10 ms.
 
 ## Develop
 
