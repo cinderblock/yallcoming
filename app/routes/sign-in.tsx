@@ -29,7 +29,7 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
   };
   return (
     <Poster theme="porch">
-      <PosterTitle>Hosts, come on in</PosterTitle>
+      <PosterTitle>Host sign-in</PosterTitle>
       <div>
         <button className={styles.button} onClick={signIn} disabled={!hydrated || state === 'working'}>
           Sign in with a passkey

@@ -19,7 +19,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const when = `${dayLabel(party.startsAt, party.timeZone)}, ${hoursLabel(party)}`;
   const drafts: Record<string, string> = {
     moved: `New details: ${when}${party.location && `, at ${party.location}`}.`,
-    cancelled: `${party.title} is cancelled. Sorry, everyone!`,
+    cancelled: `${party.title} is cancelled. Sorry, everyone.`,
   };
   const waiting = guests.filter(guest => guest.status === null).length;
   const no = guests.filter(guest => guest.status === 'no').length;
@@ -69,7 +69,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
           <Stack>
             <Textarea
               label="Message"
-              description="It shows on the party page, and as a notification for guests who turned those on. For everyone else, you get a text ready to send."
+              description="They see it on the party page, and as a notification if they turned those on. For anyone else, you get a message ready to text or email."
               name="body"
               autosize
               minRows={3}
@@ -101,7 +101,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
               <Text size="sm">
                 To {audienceText[message.audience].toLowerCase()}. {message.sent} notified
                 {message.pending > 0 && `, ${message.pending} on the way`}
-                {message.unreached.length > 0 && `, ${message.unreached.length} without notifications`}.
+                {message.unreached.length > 0 && `, ${message.unreached.length} not reached`}.
               </Text>
               {message.unreached.length > 0 && (
                 <details>

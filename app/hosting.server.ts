@@ -255,7 +255,7 @@ export async function moderate(partyId: string, form: FormData): Promise<boolean
   return false;
 }
 
-/** Everyone who came to a party goes on the list for the next one. */
+/** Everyone who said they were going goes on the list for the next one. */
 export async function tagGoing(partyId: string, tag: string) {
   await db.run(sql`insert or ignore into ${personTag} (person_id, tag)
     select person_id, ${tag} from invite where party_id = ${partyId} and status = 'going'`);

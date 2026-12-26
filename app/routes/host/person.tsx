@@ -55,7 +55,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   return { error: null, done: 'Saved.' };
 }
 
-const statusText = { going: 'Went, or is going', maybe: 'Maybe', no: 'Couldn’t go' };
+const statusText = { going: 'Going', maybe: 'Maybe', no: 'Can’t go' };
 
 export default function PersonPage({ loaderData: { person, me, invites }, actionData }: Route.ComponentProps) {
   const saving = useNavigation().state !== 'idle';

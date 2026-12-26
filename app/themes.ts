@@ -101,6 +101,9 @@ export function themeStyle(id: ThemeId): Record<string, string> {
     '--on-pop': t.onPop,
     '--card': t.card,
     '--on-card': t.onCard,
+    // The bright inks of the dark themes fade into their pale tickets.
+    '--card-pop': t.dark ? t.onCard : t.pop,
+    '--on-card-pop': t.dark ? t.card : t.onPop,
     colorScheme: t.dark ? 'dark' : 'light',
   };
 }

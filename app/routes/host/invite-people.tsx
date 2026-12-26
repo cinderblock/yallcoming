@@ -130,7 +130,7 @@ export default function InvitePeople({ loaderData: { party, people }, actionData
           </div>
           <Outcome result={actionData} />
           <Button type="submit" size="md" loading={saving} className={styles.sticky}>
-            {picked.length > 0 ? `Add ${picked.length} and anyone new` : 'Add to the guest list'}
+            {picked.length > 0 ? `Add to the guest list (${picked.length} picked)` : 'Add to the guest list'}
           </Button>
         </Stack>
       </Form>

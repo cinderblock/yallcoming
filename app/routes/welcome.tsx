@@ -23,10 +23,10 @@ export default function Welcome({ loaderData: { token, name, signedInAs } }: Rou
   if (!name) {
     return (
       <Poster theme="porch">
-        <PosterTitle>This link is used up</PosterTitle>
+        <PosterTitle>This link doesn’t work</PosterTitle>
         <p className={styles.description}>
-          Each link works once, for a few days. Ask for a new one, or <a href="/sign-in">sign in</a> if you already have
-          a passkey.
+          Each link works once, and only for a few days at most. Ask for a new one, or <a href="/sign-in">sign in</a> if
+          you already have a passkey.
         </p>
       </Poster>
     );

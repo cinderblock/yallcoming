@@ -87,7 +87,7 @@ export default function People({ loaderData: { people } }: Route.ComponentProps)
                     variant={next ? 'light' : 'default'}
                     fields={{ intent: next ? 'not-next' : 'next', person: one.id }}
                   >
-                    {next ? 'On the next list' : 'Next party'}
+                    {next ? 'Take off next party' : 'Add to next party'}
                   </ActionButton>
                 </li>
               );

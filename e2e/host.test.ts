@@ -44,7 +44,7 @@ test('a host gets in, throws a party, and hears from a guest', async ({ page, br
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
   await expect(page.getByRole('heading', { name: 'Parties', level: 1 })).toBeVisible();
   await page.goto(link);
-  await expect(page.getByRole('heading', { name: 'This link is used up' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'This link doesn’t work' })).toBeVisible();
 
   // A party on the 15th of next month.
   // The date picker only works once the scripts run.
@@ -62,7 +62,7 @@ test('a host gets in, throws a party, and hears from a guest', async ({ page, br
   await page.getByRole('button', { name: 'Add to the guest list' }).click();
 
   await expect(page.getByRole('heading', { name: 'Porch Supper' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'No answer (1)' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'No answer 1' })).toBeChecked();
   const text = page.getByRole('link', { name: 'Text' });
   const sms = decodeURIComponent((await text.getAttribute('href'))!);
   expect(sms).toContain(`sms:+1415${digits}?&body=Hi Fern! You’re invited to Porch Supper,`);
@@ -84,7 +84,7 @@ test('a host gets in, throws a party, and hears from a guest', async ({ page, br
   await page.goto(page.url().replace(/\/guests\/.*/, '/messages'));
   await page.getByRole('textbox', { name: 'Message' }).fill('Bring a sweater');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText(/1 without notifications|1 on the way/)).toBeVisible();
+  await expect(page.getByText(/1 not reached|1 on the way/)).toBeVisible();
   await phone.reload();
   await expect(phone.getByText('Bring a sweater')).toBeVisible();
 

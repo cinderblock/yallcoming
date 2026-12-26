@@ -1,3 +1,18 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #11131c;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.banner a {
+  color: inherit;
+}
+
 /* The poster: one column of flat ink. Colors come from themeStyle(). */
 
 .wall {
@@ -185,8 +200,11 @@
   font-size: 1.35rem;
 }
 
-/* Before an answer, Going is the inked one. After, whichever they picked is. */
-.answers[data-status=''] .answer:first-child,
+/* Before an answer, Going gets a second ink but isn't filled in, or it would look already picked. */
+.answers[data-status=''] .answer:first-child {
+  box-shadow: 5px 5px 0 var(--pop);
+}
+
 .answer[aria-pressed='true'] {
   border-color: var(--pop);
   background: var(--pop);
@@ -218,6 +236,8 @@
 /* The ticket a guest gets for answering */
 
 .ticket {
+  --pop: var(--card-pop);
+  --on-pop: var(--on-card-pop);
   --notch: 0.7rem;
   margin-top: 1.4rem;
   color: var(--on-card);
@@ -443,12 +463,18 @@ textarea.input {
 .names {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
+  gap: 0.35rem 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
   font-size: 1.1rem;
   line-height: 1.5;
+}
+
+.names li:not(:last-child)::after {
+  content: '·' / '';
+  margin-left: 0.6rem;
+  opacity: 0.7;
 }
 
 .names b {

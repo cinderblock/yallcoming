@@ -64,7 +64,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       return { error: null };
     case 'tag-going':
       await tagGoing(party.id, NEXT_PARTY);
-      return { error: null, done: 'Everyone who came is on the list for the next party.' };
+      return { error: null, done: 'Everyone who said they were going is on the list for the next party.' };
   }
   return data({ error: 'Unknown action' }, { status: 400 });
 }
@@ -123,7 +123,9 @@ export default function PartyDashboard({ loaderData, actionData }: Route.Compone
 
       {over && (
         <Alert title="That’s a wrap">
-          <ActionButton fields={{ intent: 'tag-going' }}>Put everyone who came on the next party’s list</ActionButton>
+          <ActionButton fields={{ intent: 'tag-going' }}>
+            Put everyone who said they were going on the next party’s list
+          </ActionButton>
           {actionData?.error === null && 'done' in actionData && <Text mt="xs">{actionData.done}</Text>}
         </Alert>
       )}
@@ -157,7 +159,11 @@ export default function PartyDashboard({ loaderData, actionData }: Route.Compone
               onChange={value => setView(value as View)}
               data={(Object.keys(views) as View[]).map(value => ({
                 value,
-                label: `${views[value].label} (${count(value)})`,
+                label: (
+                  <span className={styles.tab}>
+                    {views[value].label} <b>{count(value)}</b>
+                  </span>
+                ),
               }))}
             />
             {hosts.length > 1 && (

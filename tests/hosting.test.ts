@@ -77,7 +77,7 @@ test('the parties list counts answers', async () => {
   expect(past).toEqual([]);
 });
 
-test('everyone who came goes on the next list', async () => {
+test('everyone who was going goes on the next list', async () => {
   await db.update(invite).set({ status: 'going' }).where(eq(invite.id, 'i-ada'));
   await tagGoing('party', NEXT_PARTY);
   await tagGoing('party', NEXT_PARTY);

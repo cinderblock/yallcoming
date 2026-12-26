@@ -37,19 +37,18 @@ export function PartyForm({ party, timeZone, result }: { party?: Party; timeZone
               maxLength={80}
               defaultValue={party?.title}
             />
-            <Group grow align="flex-start" preventGrowOverflow={false}>
-              <DatePickerInput
-                label="Date"
-                name="date"
-                required
-                size="md"
-                miw={190}
-                firstDayOfWeek={0}
-                valueFormat="ddd, MMM D, YYYY"
-                placeholder="Pick a day"
-                ariaLabels={{ previousMonth: 'Previous month', nextMonth: 'Next month' }}
-                defaultValue={start?.date ?? null}
-              />
+            <DatePickerInput
+              label="Date"
+              name="date"
+              required
+              size="md"
+              firstDayOfWeek={0}
+              valueFormat="ddd, MMM D, YYYY"
+              placeholder="Pick a day"
+              ariaLabels={{ previousMonth: 'Previous month', nextMonth: 'Next month' }}
+              defaultValue={start?.date ?? null}
+            />
+            <Group grow align="flex-start">
               <TimePicker
                 label="Starts"
                 name="start"
@@ -57,7 +56,6 @@ export function PartyForm({ party, timeZone, result }: { party?: Party; timeZone
                 withDropdown
                 required
                 size="md"
-                miw={130}
                 defaultValue={start?.time ?? '19:00'}
               />
               <TimePicker
@@ -67,7 +65,6 @@ export function PartyForm({ party, timeZone, result }: { party?: Party; timeZone
                 withDropdown
                 clearable
                 size="md"
-                miw={130}
                 defaultValue={end}
               />
             </Group>
@@ -115,6 +112,7 @@ export function PartyForm({ party, timeZone, result }: { party?: Party; timeZone
               <SegmentedControl
                 name="maxPlusOnes"
                 aria-labelledby="plus-ones"
+                fullWidth
                 defaultValue={String(party?.maxPlusOnes ?? 0)}
                 data={['0', '1', '2', '3', '4', '5'].map(value => ({ value, label: value === '0' ? 'None' : value }))}
               />

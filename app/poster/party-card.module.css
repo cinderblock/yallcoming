@@ -2,8 +2,8 @@
 
 .party {
   container-type: inline-size;
-  position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38%;
   overflow: hidden;
   border-radius: 6px;
   background: var(--paper);
@@ -12,22 +12,18 @@
 }
 
 .party > svg {
-  position: absolute;
-  inset: 0 0 auto auto;
-  width: 45%;
+  order: 1;
+  width: 100%;
   height: 100%;
+  min-height: 7rem;
 }
 
 .partyText {
-  position: relative;
   padding: 1.1rem 1.2rem;
-  /* Keeps the words readable where the art runs under them. */
-  background: linear-gradient(to right, var(--paper) 62%, transparent 85%);
 }
 
 .partyTitle {
   margin: 0 0 0.3rem;
-  max-width: 62%;
   font-family: var(--display);
   font-size: 1.4rem;
   font-weight: 400;
@@ -37,5 +33,4 @@
 
 .partyText p {
   margin: 0;
-  max-width: 62%;
 }

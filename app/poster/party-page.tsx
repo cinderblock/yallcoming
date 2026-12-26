@@ -104,7 +104,7 @@ function WhoIsComing({ party: { going, maybe, hosts } }: { party: PartyPageData 
           ))}
         </ul>
       ) : (
-        <p className={styles.description}>No answers yet. You could be first.</p>
+        <p className={styles.description}>Nobody’s going yet.</p>
       )}
       {maybe.guests.length > 0 && (
         <p className={styles.maybe}>
@@ -142,7 +142,7 @@ function BringItem({ item, moderating }: { item: Item; moderating: boolean }) {
   const button = moderating
     ? { intent: 'delete-item', text: 'Remove', label: `Remove ${item.label}`, quiet: true }
     : item.mine
-      ? { intent: 'unclaim', text: 'Never mind', label: `Stop bringing ${item.label}`, quiet: true }
+      ? { intent: 'unclaim', text: 'Not bringing it', label: `Stop bringing ${item.label}`, quiet: true }
       : missing > 0 && { intent: 'claim', text: 'I’ll bring it', label: `Bring ${item.label}`, quiet: false };
   return (
     <li>

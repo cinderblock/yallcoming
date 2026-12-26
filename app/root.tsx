@@ -43,11 +43,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
     <Poster theme="porch">
-      <PosterTitle>{missing ? 'Nobody’s home' : 'Something broke'}</PosterTitle>
+      <PosterTitle>{missing ? 'Page not found' : 'Something went wrong'}</PosterTitle>
       <p className={styles.description}>
-        {missing
-          ? 'We can’t find that page. If you followed an invite, ask your host to send the link again.'
-          : 'It’s not you. Refresh the page in a minute.'}
+        {missing ? 'If you followed an invite, ask your host to send the link again.' : 'Refresh the page in a minute.'}
       </p>
     </Poster>
   );

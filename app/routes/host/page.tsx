@@ -3,6 +3,7 @@ import { hostContext, hostsOnly } from '~/hosts-only.server';
 import { moderate, requireParty } from '~/hosting.server';
 import { partyPage, saveContribution } from '~/invites.server';
 import { PartyPage } from '~/poster/party-page';
+import styles from '~/poster/poster.module.css';
 import type { Route } from './+types/page';
 
 export const middleware: Route.MiddlewareFunction[] = [hostsOnly];
@@ -11,7 +12,7 @@ export const middleware: Route.MiddlewareFunction[] = [hostsOnly];
 export async function loader({ params, context }: Route.LoaderArgs) {
   const me = context.get(hostContext);
   const party = await requireParty(params.id, me.id);
-  return { id: party.id, page: await partyPage(party, { personId: me.id, inviteId: null }) };
+  return { id: party.id, name: me.name, page: await partyPage(party, { personId: me.id, inviteId: null }) };
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
@@ -25,16 +26,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: loaderData?.page.title ?? 'Y’all Coming' }];
 
-export default function HostPartyPage({ loaderData: { id, page } }: Route.ComponentProps) {
+export default function HostPartyPage({ loaderData: { id, name, page } }: Route.ComponentProps) {
   return (
-    <PartyPage
-      party={page}
-      moderating
-      intro={
-        <>
-          This is what guests see. <Link to={`/host/parties/${id}`}>Back to hosting</Link>
-        </>
-      }
-    />
+    <>
+      <nav className={styles.banner}>
+        <span>This is what guests see.</span>
+        <Link to={`/host/parties/${id}`}>Back to hosting</Link>
+      </nav>
+      <PartyPage party={page} moderating intro={`${name} invited you to`} />
+    </>
   );
 }

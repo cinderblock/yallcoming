@@ -21,8 +21,8 @@ Party invitations and RSVPs that you host yourself. Your guest list stays on you
 - One list of people, kept from party to party, with tags such as "next party".
 - Text or email each guest their link from your own phone, with the message already written.
 - See who hasn't answered and when you last reached out, and answer for someone who told you in person.
-- Message everyone, or only those who haven't answered. Automatic reminders go to guests with notifications on.
-- Co-hosts, each with their own guests.
+- Message everyone who might come, or only those who haven't answered. Automatic reminders go to guests with notifications on.
+- Co-hosts. Each invite names the host who sent it.
 - Sign in with a passkey. There are no passwords.
 
 ## Planned

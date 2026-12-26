@@ -38,8 +38,8 @@ for (const id of themeIds) {
     @font-face { font-family: Bowlby; src: url(data:font/woff2;base64,${font}) }
     body { --paper: ${paper}; --ink: ${ink}; --shadow: ${shadow}; --pop: ${pop}; --card: ${card};
       margin: 0; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink) }
-    svg { display: block; width: 1200px; height: 510px }
-    p { position: absolute; inset: auto 0 44px; margin: 0; text-align: center; font: 128px/1 Bowlby;
+    svg { display: block; width: 1200px; height: 440px }
+    p { position: absolute; inset: auto 0 56px; margin: 0; text-align: center; font: 128px/1 Bowlby;
       text-shadow: 7px 7px 0 var(--shadow) }
   </style>${renderToStaticMarkup(createElement(Motif, { theme: id }))}<p>Y’all coming?</p>`);
   await page.evaluate(() => document.fonts.ready);

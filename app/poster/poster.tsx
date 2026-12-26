@@ -19,7 +19,7 @@ export function Poster({ theme, lead, children }: { theme: ThemeId; lead?: React
         <div className={styles.body}>
           {children}
           <p className={styles.footer}>
-            Runs on <a href="https://github.com/cinderblock/yallcoming">Y’all Coming</a>, free software under the AGPL.
+            Runs on <a href="https://github.com/cinderblock/yallcoming">Y’all Coming</a>, free, open-source software.
           </p>
         </div>
       </main>
