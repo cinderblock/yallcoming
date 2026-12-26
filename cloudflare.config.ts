@@ -4,6 +4,9 @@ export const DATABASE_NAME = 'yallcoming';
 /** Made up: `cf --local` insists on an ID. */
 export const LOCAL_DATABASE_ID = '00000000-0000-4000-8000-000000000000';
 
+/** Where the local database lives. The browser tests keep theirs apart. */
+export const localState = () => process.env.LOCAL_STATE ?? '.cloudflare/state';
+
 export default defineConfig(({ mode }) => ({
   worker: {
     name: 'yallcoming',

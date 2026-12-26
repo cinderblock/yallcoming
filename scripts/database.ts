@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DATABASE_NAME, LOCAL_DATABASE_ID } from '../cloudflare.config';
+import { DATABASE_NAME, LOCAL_DATABASE_ID, localState } from '../cloudflare.config';
 
 function cf(args: string[]): string {
   const run = Bun.spawnSync(['bun', 'x', 'cf', ...args], { stdout: 'pipe', stderr: 'pipe' });
@@ -18,7 +18,7 @@ function deployedId(): string {
 }
 
 export function d1(command: string[], options: string[], local: boolean): string {
-  const target = local ? [LOCAL_DATABASE_ID, '--local'] : [deployedId()];
+  const target = local ? [LOCAL_DATABASE_ID, '--local', '--persist-to', localState()] : [deployedId()];
   return cf(['d1', ...command, ...target, ...options]);
 }
 

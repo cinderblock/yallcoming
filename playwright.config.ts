@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Playwright empties this folder before each run, so every run starts with a new database.
+process.env.LOCAL_STATE = 'test-results/state';
+
 export default defineConfig({
   testDir: 'e2e',
   // One local database, one demo party at a time.
