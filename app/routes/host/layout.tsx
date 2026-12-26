@@ -23,7 +23,7 @@ export default function HostLayout() {
     <MantineProvider theme={hostTheme} defaultColorScheme="auto">
       <ColorSchemeScript defaultColorScheme="auto" />
       <header className={styles.bar}>
-        <Container size="sm" className={styles.barInner}>
+        <Container size="md" className={styles.barInner}>
           <Link to="/host" className={styles.brand}>
             Y’all Coming
           </Link>
@@ -36,7 +36,7 @@ export default function HostLayout() {
           </nav>
         </Container>
       </header>
-      <Container size="sm" component="main" py="lg" pb={64}>
+      <Container size="md" component="main" py="lg" pb={64}>
         <Outlet />
       </Container>
     </MantineProvider>

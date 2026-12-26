@@ -1,6 +1,7 @@
 import { Anchor, Button, Chip, Group, SegmentedControl, Stack, Text, Textarea, TextInput, Title } from '@mantine/core';
 import { data, Form, Link, redirect, useNavigation } from 'react-router';
 import { hostContext } from '~/hosts-only.server';
+import styles from '~/host/host.module.css';
 import { inviteText, ReachOut } from '~/host/reach-out';
 import { ConfirmButton, Outcome } from '~/host/ui';
 import { contactHistory, removeGuest, requireGuest, requireParty } from '~/hosting.server';
@@ -62,94 +63,100 @@ export default function GuestPage({ loaderData, actionData }: Route.ComponentPro
           Contact details
         </Anchor>
       </div>
-      <ReachOut
-        guest={guest}
-        partyId={party.id}
-        subject={party.title}
-        text={inviteText(party, guest, link)}
-        link={link}
-      />
+      <div className={styles.mainAndSide}>
+        <div className={styles.side}>
+          <ReachOut
+            guest={guest}
+            partyId={party.id}
+            subject={party.title}
+            text={inviteText(party, guest, link)}
+            link={link}
+          />
+        </div>
 
-      <section>
-        <Title order={2} size="h3">
-          Answer for them
-        </Title>
-        <Text size="sm" mb="md">
-          For when they told you in person or on the phone. Their page says you filled it in.
-        </Text>
-        <Form method="post" replace>
-          <input type="hidden" name="details" value="yes" />
-          <input type="hidden" name="nameDisplay" value={rsvp.nameDisplay} />
-          <Stack>
-            <SegmentedControl
-              name="status"
-              aria-label="Their answer"
-              defaultValue={rsvp.status ?? ''}
-              data={[
-                { value: 'going', label: 'Going' },
-                { value: 'maybe', label: 'Maybe' },
-                { value: 'no', label: 'Can’t go' },
-              ]}
-            />
-            {Array.from({ length: rsvp.maxPlusOnes }, (_, i) => (
-              <TextInput
-                key={i}
-                label={`Bringing (${i + 1} of ${rsvp.maxPlusOnes})`}
-                name="plusOne"
-                placeholder="Their name"
-                maxLength={60}
-                defaultValue={rsvp.plusOnes[i] ?? ''}
-              />
-            ))}
-            <Times
-              label="Gets there"
-              name="arrivesAt"
-              current={rsvp.arrivesAt}
-              choices={[{ value: '', label: 'At the start' }, ...rsvp.arrivals]}
-            />
-            <Times
-              label="Leaves"
-              name="leavesAt"
-              current={rsvp.leavesAt}
-              choices={[...rsvp.departures, { value: '', label: 'At the end' }]}
-            />
-            <Textarea
-              label="Note"
-              description="Only hosts and this guest can see it."
-              name="note"
-              maxLength={500}
-              autosize
-              defaultValue={rsvp.note}
-            />
-            <Outcome result={saving ? undefined : actionData} />
-            <Button type="submit" loading={saving}>
-              Save their answer
-            </Button>
-          </Stack>
-        </Form>
-      </section>
-
-      {history.length > 0 && (
-        <section>
+        <section className={styles.main}>
           <Title order={2} size="h3">
-            Contacted
+            Answer for them
           </Title>
-          {history.map(one => (
-            <Text key={one.id}>
-              {one.at}: {viaText[one.via]} from {one.by ?? 'the automatic reminder'}
-            </Text>
-          ))}
+          <Text size="sm" mb="md">
+            For when they told you in person or on the phone. Their page says you filled it in.
+          </Text>
+          <Form method="post" replace>
+            <input type="hidden" name="details" value="yes" />
+            <input type="hidden" name="nameDisplay" value={rsvp.nameDisplay} />
+            <Stack>
+              <SegmentedControl
+                name="status"
+                aria-label="Their answer"
+                defaultValue={rsvp.status ?? ''}
+                data={[
+                  { value: 'going', label: 'Going' },
+                  { value: 'maybe', label: 'Maybe' },
+                  { value: 'no', label: 'Can’t go' },
+                ]}
+              />
+              {Array.from({ length: rsvp.maxPlusOnes }, (_, i) => (
+                <TextInput
+                  key={i}
+                  label={`Bringing (${i + 1} of ${rsvp.maxPlusOnes})`}
+                  name="plusOne"
+                  placeholder="Their name"
+                  maxLength={60}
+                  defaultValue={rsvp.plusOnes[i] ?? ''}
+                />
+              ))}
+              <Times
+                label="Gets there"
+                name="arrivesAt"
+                current={rsvp.arrivesAt}
+                choices={[{ value: '', label: 'At the start' }, ...rsvp.arrivals]}
+              />
+              <Times
+                label="Leaves"
+                name="leavesAt"
+                current={rsvp.leavesAt}
+                choices={[...rsvp.departures, { value: '', label: 'At the end' }]}
+              />
+              <Textarea
+                label="Note"
+                description="Only hosts and this guest can see it."
+                name="note"
+                maxLength={500}
+                autosize
+                defaultValue={rsvp.note}
+              />
+              <Outcome result={saving ? undefined : actionData} />
+              <Button type="submit" loading={saving}>
+                Save their answer
+              </Button>
+            </Stack>
+          </Form>
         </section>
-      )}
 
-      <Group>
-        <ConfirmButton
-          label="Take off the guest list"
-          question="Their link will stop working."
-          confirm="Take them off"
-          fields={{ intent: 'remove' }}
-        />
-      </Group>
+        <Stack className={styles.side}>
+          {history.length > 0 && (
+            <section>
+              <Title order={2} size="h3">
+                Contacted
+              </Title>
+              {history.map(one => (
+                <Text key={one.id}>
+                  {one.at}: {viaText[one.via]} from {one.by ?? 'the automatic reminder'}
+                </Text>
+              ))}
+            </section>
+          )}
+
+          <Group>
+            <ConfirmButton
+              label="Take off the guest list"
+              question="Their link will stop working."
+              confirm="Take them off"
+              fields={{ intent: 'remove' }}
+            />
+          </Group>
+        </Stack>
+      </div>
     </Stack>
   );
 }

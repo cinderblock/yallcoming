@@ -37,7 +37,7 @@ Parts a host turns on per party: a "bringing" list, photos, and contact sharing 
 
 ## Look
 
-A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted second layer, and one animated drawing per theme. The question is always "Y'all coming?", and answering tears off a ticket. A theme is data in `app/themes.ts` plus a drawing in `app/poster/motif.tsx`; a test checks that its text is readable. Guest pages are plain CSS modules. Mantine is only on host pages, so guests don't download it.
+A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted second layer, and one animated drawing per theme. The question is always "Y'all coming?", and answering tears off a ticket. A theme is data in `app/themes.ts` plus a drawing in `app/poster/motif.tsx`; a test checks that its text is readable. Guest pages are plain CSS modules. Mantine is only on host pages, so guests don't download it. Every page is laid out for phones and desktops: in a wide window the poster stays put on the left and the rest sits on a second sheet beside it, and host pages use two columns.
 
 ## Decisions
 

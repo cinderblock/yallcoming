@@ -27,25 +27,28 @@ export function PartyPage({
   moderating?: boolean;
 }) {
   return (
-    <Poster theme={party.theme}>
-      <header>
-        <p className={styles.from}>{intro}</p>
-        <PosterTitle>{party.title}</PosterTitle>
-        <p className={styles.when}>
-          {party.day}
-          <br />
-          {party.hours}
-        </p>
-        {party.location && (
-          <p className={styles.where}>
-            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(party.location)}`}>
-              {party.location}
-            </a>
+    <Poster
+      theme={party.theme}
+      lead={
+        <>
+          <p className={styles.from}>{intro}</p>
+          <PosterTitle>{party.title}</PosterTitle>
+          <p className={styles.when}>
+            {party.day}
+            <br />
+            {party.hours}
           </p>
-        )}
-        {calendar}
-      </header>
-
+          {party.location && (
+            <p className={styles.where}>
+              <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(party.location)}`}>
+                {party.location}
+              </a>
+            </p>
+          )}
+          {calendar}
+        </>
+      }
+    >
       {party.cancelled && <p className={styles.notice}>This party is cancelled.</p>}
       {rsvp}
       {party.description && <p className={styles.description}>{party.description}</p>}

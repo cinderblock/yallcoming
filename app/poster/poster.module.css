@@ -16,13 +16,60 @@
   background: var(--paper);
 }
 
+.lead {
+  padding: 0.75rem 1.25rem 0;
+}
+
 @media (min-width: 40rem) {
   .wall {
+    display: grid;
+    align-content: safe center;
+    box-sizing: border-box;
     padding: 2.5rem 1rem;
   }
   .poster {
+    box-sizing: border-box;
+    width: 100%;
     min-height: 0;
     border-radius: 6px;
+  }
+}
+
+@media (min-width: 60rem) {
+  .wall:has(> .pair) {
+    align-content: start;
+    padding: 2rem;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+    max-width: 76rem;
+    overflow: visible;
+    background: none;
+  }
+  .pair > * {
+    border-radius: 6px;
+    background: var(--paper);
+  }
+  .pair > .art {
+    container-type: inline-size;
+    overflow: hidden;
+  }
+  .pair .lead {
+    padding: 0.75rem 2.25rem 2.5rem;
+  }
+  .pair .title {
+    font-size: clamp(1.9rem, calc((100cqw - 4.5rem) / (var(--longest) * 0.8)), 5.5rem);
+  }
+}
+
+/* The poster stays put while the other sheet scrolls, if it fits in the window. */
+@media (min-width: 60rem) and (min-height: 52rem) {
+  .pair > .art {
+    position: sticky;
+    top: 2rem;
   }
 }
 
@@ -33,7 +80,12 @@
   padding: 0.75rem 1.25rem 3rem;
 }
 
+.pair .body {
+  padding-top: 2.5rem;
+}
+
 @container (min-width: 32rem) {
+  .lead,
   .body {
     padding-inline: 2.25rem;
   }
@@ -167,18 +219,19 @@
 
 .ticket {
   --notch: 0.7rem;
-  position: relative;
   margin-top: 1.4rem;
-  background: var(--card);
   color: var(--on-card);
-  border-radius: 6px;
-  /* Bites out of both sides, where the stub tears off. */
+}
+
+/* Two pieces, each with a bite out of the corners where the stub tears off. */
+.stub,
+.details {
+  background: var(--card);
   mask:
     radial-gradient(circle at 0 var(--tear), transparent var(--notch), black calc(var(--notch) + 0.5px)) left / 51% 100%
       no-repeat,
     radial-gradient(circle at 100% var(--tear), transparent var(--notch), black calc(var(--notch) + 0.5px)) right / 51%
       100% no-repeat;
-  --tear: 7.5rem;
 }
 
 .ticket :focus-visible {
@@ -191,8 +244,10 @@
   justify-content: space-between;
   gap: 1rem;
   box-sizing: border-box;
-  height: var(--tear);
-  padding: 0.5rem 1.25rem;
+  min-height: 7.5rem;
+  padding: 0.9rem 1.25rem;
+  --tear: 100%;
+  border-radius: 6px 6px 0 0;
   border-bottom: 3px dashed color-mix(in srgb, var(--on-card) 45%, transparent);
 }
 
@@ -241,6 +296,8 @@
   flex-direction: column;
   gap: 1.4rem;
   padding: 1.4rem 1.25rem 1.5rem;
+  --tear: 0%;
+  border-radius: 0 0 6px 6px;
 }
 
 .details p {

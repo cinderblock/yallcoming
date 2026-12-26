@@ -64,67 +64,71 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
         Back to {party.title}
       </Anchor>
       <Title order={1}>Messages</Title>
-      <Form method="post" key={messages.length}>
-        <Stack>
-          <Textarea
-            label="Message"
-            description="It shows on the party page, and as a notification for guests who turned those on. For everyone else, you get a text ready to send."
-            name="body"
-            autosize
-            minRows={3}
-            maxLength={1000}
-            required
-            defaultValue={draft}
-          />
-          <Radio.Group name="audience" label="Who gets it" defaultValue="everyone">
-            <Stack gap="xs" mt="xs">
-              {audiences.map(value => (
-                <Radio key={value} value={value} label={`${audienceText[value]} (${counts[value]})`} />
-              ))}
-            </Stack>
-          </Radio.Group>
-          <Outcome result={actionData} />
-          <Button type="submit" loading={sending}>
-            Send
-          </Button>
-        </Stack>
-      </Form>
+      <div className={styles.split}>
+        <Form method="post" key={messages.length}>
+          <Stack>
+            <Textarea
+              label="Message"
+              description="It shows on the party page, and as a notification for guests who turned those on. For everyone else, you get a text ready to send."
+              name="body"
+              autosize
+              minRows={3}
+              maxLength={1000}
+              required
+              defaultValue={draft}
+            />
+            <Radio.Group name="audience" label="Who gets it" defaultValue="everyone">
+              <Stack gap="xs" mt="xs">
+                {audiences.map(value => (
+                  <Radio key={value} value={value} label={`${audienceText[value]} (${counts[value]})`} />
+                ))}
+              </Stack>
+            </Radio.Group>
+            <Outcome result={actionData} />
+            <Button type="submit" loading={sending}>
+              Send
+            </Button>
+          </Stack>
+        </Form>
 
-      {messages.map(message => (
-        <section key={message.id}>
-          <Text size="sm" c="dimmed">
-            {message.reminder ? reminderText[message.reminder] : message.by}, {message.at}
-          </Text>
-          <Text style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{message.body}</Text>
-          <Text size="sm">
-            To {audienceText[message.audience].toLowerCase()}. {message.sent} notified
-            {message.pending > 0 && `, ${message.pending} on the way`}
-            {message.unreached.length > 0 && `, ${message.unreached.length} without notifications`}.
-          </Text>
-          {message.unreached.length > 0 && (
-            <details>
-              <summary>Send it to them yourself</summary>
-              <ul className={styles.rows}>
-                {message.unreached.map(guest => {
-                  const link = `${origin}/i/${guest.token}`;
-                  return (
-                    <li key={guest.inviteId}>
-                      <span className={styles.who}>{guest.name}</span>
-                      <ReachOut
-                        guest={guest}
-                        partyId={party.id}
-                        subject={party.title}
-                        text={`${party.title}: ${message.body} ${link}`}
-                        link={link}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          )}
-        </section>
-      ))}
+        <Stack gap="lg">
+          {messages.map(message => (
+            <section key={message.id}>
+              <Text size="sm" c="dimmed">
+                {message.reminder ? reminderText[message.reminder] : message.by}, {message.at}
+              </Text>
+              <Text style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{message.body}</Text>
+              <Text size="sm">
+                To {audienceText[message.audience].toLowerCase()}. {message.sent} notified
+                {message.pending > 0 && `, ${message.pending} on the way`}
+                {message.unreached.length > 0 && `, ${message.unreached.length} without notifications`}.
+              </Text>
+              {message.unreached.length > 0 && (
+                <details>
+                  <summary>Send it to them yourself</summary>
+                  <ul className={styles.rows}>
+                    {message.unreached.map(guest => {
+                      const link = `${origin}/i/${guest.token}`;
+                      return (
+                        <li key={guest.inviteId}>
+                          <span className={styles.who}>{guest.name}</span>
+                          <ReachOut
+                            guest={guest}
+                            partyId={party.id}
+                            subject={party.title}
+                            text={`${party.title}: ${message.body} ${link}`}
+                            link={link}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              )}
+            </section>
+          ))}
+        </Stack>
+      </div>
     </Stack>
   );
 }

@@ -55,23 +55,25 @@ export default function Settings({ loaderData: { me, hosts, keys, origin, pushKe
           </Button>
         </Form>
       </Group>
-      <HostNotifications pushKey={pushKey} />
-      <HostAccess person={{ ...me, host: true }} me />
-      <section>
-        <Title order={2} size="h3">
-          Hosts here
-        </Title>
-        {hosts.map(host => (
-          <Text key={host.id}>
-            <Anchor component={Link} to={`/host/people/${host.id}`} inherit>
-              {host.name}
-            </Anchor>
-            {host.id === me.id && ' (you)'}
-          </Text>
-        ))}
-        <Text size="sm">To add one, open them in People.</Text>
-      </section>
-      <ApiKeys keys={keys} origin={origin} />
+      <div className={styles.split} style={{ rowGap: '2.5rem' }}>
+        <HostNotifications pushKey={pushKey} />
+        <HostAccess person={{ ...me, host: true }} me />
+        <section>
+          <Title order={2} size="h3">
+            Hosts here
+          </Title>
+          {hosts.map(host => (
+            <Text key={host.id}>
+              <Anchor component={Link} to={`/host/people/${host.id}`} inherit>
+                {host.name}
+              </Anchor>
+              {host.id === me.id && ' (you)'}
+            </Text>
+          ))}
+          <Text size="sm">To add one, open them in People.</Text>
+        </section>
+        <ApiKeys keys={keys} origin={origin} />
+      </div>
     </Stack>
   );
 }

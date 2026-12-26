@@ -4,6 +4,7 @@ import { createHostLink, HOST_LINK_DAYS } from '~/auth.server';
 import { hostContext } from '~/hosts-only.server';
 import { text } from '~/form';
 import { HostAccess } from '~/host/host-access';
+import styles from '~/host/host.module.css';
 import { ConfirmButton, Outcome } from '~/host/ui';
 import { cleanEmail, cleanPhone, showPhone } from '~/people';
 import { deletePerson, requirePerson, revokeHost, updatePerson } from '~/people.server';
@@ -64,48 +65,52 @@ export default function PersonPage({ loaderData: { person, me, invites }, action
         Back to People
       </Anchor>
       <Title order={1}>{person.name}</Title>
-      <Form method="post" key={person.id}>
-        <Stack>
-          <TextInput label="Name" name="name" required maxLength={80} defaultValue={person.name} />
-          <TextInput label="Phone" name="phone" inputMode="tel" defaultValue={showPhone(person.phone)} />
-          <TextInput label="Email" name="email" inputMode="email" defaultValue={person.email} />
-          <TagsInput
-            label="Tags"
-            description="For finding a group again, like “neighbors”. Press Enter after each."
-            name="tags"
-            defaultValue={person.tags}
-          />
-          <Textarea label="Notes" name="notes" autosize minRows={2} maxLength={2000} defaultValue={person.notes} />
-          <Outcome result={saving ? undefined : actionData} />
-          <Button type="submit" loading={saving}>
-            Save
-          </Button>
+      <div className={styles.split}>
+        <Form method="post" key={person.id}>
+          <Stack>
+            <TextInput label="Name" name="name" required maxLength={80} defaultValue={person.name} />
+            <TextInput label="Phone" name="phone" inputMode="tel" defaultValue={showPhone(person.phone)} />
+            <TextInput label="Email" name="email" inputMode="email" defaultValue={person.email} />
+            <TagsInput
+              label="Tags"
+              description="For finding a group again, like “neighbors”. Press Enter after each."
+              name="tags"
+              defaultValue={person.tags}
+            />
+            <Textarea label="Notes" name="notes" autosize minRows={2} maxLength={2000} defaultValue={person.notes} />
+            <Outcome result={saving ? undefined : actionData} />
+            <Button type="submit" loading={saving}>
+              Save
+            </Button>
+          </Stack>
+        </Form>
+
+        <Stack gap="lg">
+          {invites.length > 0 && (
+            <section>
+              <Title order={2} size="h3">
+                Parties
+              </Title>
+              {invites.map(one => (
+                <Text key={one.partyId}>
+                  {one.title}, {one.day}: {one.status ? statusText[one.status] : 'No answer'}
+                </Text>
+              ))}
+            </section>
+          )}
+
+          <HostAccess person={person} me={me} />
+
+          {!me && (
+            <ConfirmButton
+              label={`Delete ${person.name}`}
+              question="This also takes them off every guest list."
+              confirm="Delete"
+              fields={{ intent: 'delete' }}
+            />
+          )}
         </Stack>
-      </Form>
-
-      {invites.length > 0 && (
-        <section>
-          <Title order={2} size="h3">
-            Parties
-          </Title>
-          {invites.map(one => (
-            <Text key={one.partyId}>
-              {one.title}, {one.day}: {one.status ? statusText[one.status] : 'No answer'}
-            </Text>
-          ))}
-        </section>
-      )}
-
-      <HostAccess person={person} me={me} />
-
-      {!me && (
-        <ConfirmButton
-          label={`Delete ${person.name}`}
-          question="This also takes them off every guest list."
-          confirm="Delete"
-          fields={{ intent: 'delete' }}
-        />
-      )}
+      </div>
     </Stack>
   );
 }

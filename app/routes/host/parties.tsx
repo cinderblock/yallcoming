@@ -2,6 +2,7 @@ import { Button, Group, Stack, Text, Title } from '@mantine/core';
 import { Link } from 'react-router';
 import { hostContext } from '~/hosts-only.server';
 import { listParties } from '~/hosting.server';
+import styles from '~/host/host.module.css';
 import { PartyCard } from '~/poster/party-card';
 import { dayLabel } from '~/when';
 import type { Route } from './+types/parties';
@@ -23,7 +24,13 @@ export async function loader({ context }: Route.LoaderArgs) {
 }
 
 function Cards({ parties }: { parties: Route.ComponentProps['loaderData']['upcoming'] }) {
-  return parties.map(({ id, ...party }) => <PartyCard key={id} to={`/host/parties/${id}`} {...party} />);
+  return (
+    <div className={styles.cards}>
+      {parties.map(({ id, ...party }) => (
+        <PartyCard key={id} to={`/host/parties/${id}`} {...party} />
+      ))}
+    </div>
+  );
 }
 
 export default function Parties({ loaderData: { upcoming, past } }: Route.ComponentProps) {

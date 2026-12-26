@@ -37,11 +37,15 @@ export const meta = ({ loaderData }: Route.MetaArgs) => [
 
 export default function GuestHome({ loaderData: { home, name, upcoming, past, pushKey } }: Route.ComponentProps) {
   return (
-    <Poster theme="porch">
-      <header>
-        <p className={styles.from}>{name}, here are</p>
-        <PosterTitle>Your parties</PosterTitle>
-      </header>
+    <Poster
+      theme="porch"
+      lead={
+        <>
+          <p className={styles.from}>{name}, here are</p>
+          <PosterTitle>Your parties</PosterTitle>
+        </>
+      }
+    >
       {upcoming.length === 0 && <p className={styles.description}>Nothing coming up right now.</p>}
       {upcoming.length > 0 && (
         <div className={styles.cards}>

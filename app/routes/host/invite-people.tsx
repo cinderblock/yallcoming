@@ -75,57 +75,59 @@ export default function InvitePeople({ loaderData: { party, people }, actionData
           {picked.map(id => (
             <input key={id} type="hidden" name="person" value={id} />
           ))}
-          <Textarea
-            label="New people"
-            description="One per line: a name, then a phone number or email if you have one."
-            placeholder={'Fern Rossi, 415-555-0123\nHiro Pine, hiro@mail.example'}
-            name="list"
-            autosize
-            minRows={3}
-          />
-          {people.length > 0 && (
-            <section>
-              <Title order={2} size="h3" mb="xs">
-                People you know
-              </Title>
-              <TextInput
-                aria-label="Search people"
-                placeholder="Search"
-                value={search}
-                onChange={event => setSearch(event.currentTarget.value)}
-              />
-              {tags.length > 0 && (
-                <Chip.Group value={tag ?? ''} onChange={value => setTag((value as string) || null)}>
-                  <Group gap={6} mt="sm" role="radiogroup" aria-label="Filter by tag">
-                    <Chip value="">Everyone</Chip>
-                    {tags.map(one => (
-                      <Chip key={one} value={one}>
-                        {one}
-                      </Chip>
-                    ))}
-                  </Group>
-                </Chip.Group>
-              )}
-              <Button variant="subtle" my="xs" px={0} onClick={toggleShown} disabled={shown.length === 0}>
-                {allShown ? 'Clear these' : `Pick all ${shown.length}`}
-              </Button>
-              <Stack gap="sm">
-                {shown.map(one => (
-                  <Checkbox
-                    key={one.id}
-                    size="md"
-                    label={one.name}
-                    checked={picked.includes(one.id)}
-                    onChange={event =>
-                      setPicked(
-                        event.currentTarget.checked ? [...picked, one.id] : picked.filter(other => other !== one.id),
-                      )
-                    }
-                  />
-                ))}
-              </Stack>
-            </section>
-          )}
+          <div className={styles.split}>
+            <Textarea
+              label="New people"
+              description="One per line: a name, then a phone number or email if you have one."
+              placeholder={'Fern Rossi, 415-555-0123\nHiro Pine, hiro@mail.example'}
+              name="list"
+              autosize
+              minRows={3}
+            />
+            {people.length > 0 && (
+              <section>
+                <Title order={2} size="h3" mb="xs">
+                  People you know
+                </Title>
+                <TextInput
+                  aria-label="Search people"
+                  placeholder="Search"
+                  value={search}
+                  onChange={event => setSearch(event.currentTarget.value)}
+                />
+                {tags.length > 0 && (
+                  <Chip.Group value={tag ?? ''} onChange={value => setTag((value as string) || null)}>
+                    <Group gap={6} mt="sm" role="radiogroup" aria-label="Filter by tag">
+                      <Chip value="">Everyone</Chip>
+                      {tags.map(one => (
+                        <Chip key={one} value={one}>
+                          {one}
+                        </Chip>
+                      ))}
+                    </Group>
+                  </Chip.Group>
+                )}
+                <Button variant="subtle" my="xs" px={0} onClick={toggleShown} disabled={shown.length === 0}>
+                  {allShown ? 'Clear these' : `Pick all ${shown.length}`}
+                </Button>
+                <Stack gap="sm">
+                  {shown.map(one => (
+                    <Checkbox
+                      key={one.id}
+                      size="md"
+                      label={one.name}
+                      checked={picked.includes(one.id)}
+                      onChange={event =>
+                        setPicked(
+                          event.currentTarget.checked ? [...picked, one.id] : picked.filter(other => other !== one.id),
+                        )
+                      }
+                    />
+                  ))}
+                </Stack>
+              </section>
+            )}
+          </div>
           <Outcome result={actionData} />
           <Button type="submit" size="md" loading={saving} className={styles.sticky}>
             {picked.length > 0 ? `Add ${picked.length} and anyone new` : 'Add to the guest list'}

@@ -145,79 +145,81 @@ export default function PartyDashboard({ loaderData, actionData }: Route.Compone
         </dl>
       </section>
 
-      {guests.length === 0 ? (
-        <Text>Nobody’s invited yet.</Text>
-      ) : (
-        <section>
-          <SegmentedControl
-            fullWidth
-            aria-label="Which guests to show"
-            value={view}
-            onChange={value => setView(value as View)}
-            data={(Object.keys(views) as View[]).map(value => ({
-              value,
-              label: `${views[value].label} (${count(value)})`,
-            }))}
-          />
-          {hosts.length > 1 && (
-            <Switch
-              mt="md"
-              label="Only guests I invited"
-              checked={mineOnly}
-              onChange={event => setMineOnly(event.currentTarget.checked)}
+      <div className={styles.mainAndSide}>
+        {guests.length === 0 ? (
+          <Text>Nobody’s invited yet.</Text>
+        ) : (
+          <section>
+            <SegmentedControl
+              fullWidth
+              aria-label="Which guests to show"
+              value={view}
+              onChange={value => setView(value as View)}
+              data={(Object.keys(views) as View[]).map(value => ({
+                value,
+                label: `${views[value].label} (${count(value)})`,
+              }))}
             />
-          )}
-          <ul className={styles.rows} style={{ marginTop: '1rem' }}>
-            {shown.map(guest => (
-              <GuestRow
-                key={guest.inviteId}
-                guest={guest}
-                party={{ ...party, when: loaderData.when }}
-                origin={origin}
+            {hosts.length > 1 && (
+              <Switch
+                mt="md"
+                label="Only guests I invited"
+                checked={mineOnly}
+                onChange={event => setMineOnly(event.currentTarget.checked)}
               />
+            )}
+            <ul className={styles.rows} style={{ marginTop: '1rem' }}>
+              {shown.map(guest => (
+                <GuestRow
+                  key={guest.inviteId}
+                  guest={guest}
+                  party={{ ...party, when: loaderData.when }}
+                  origin={origin}
+                />
+              ))}
+            </ul>
+            {shown.length === 0 && <Text>Nobody here.</Text>}
+          </section>
+        )}
+
+        <section>
+          <Title order={2} size="h3">
+            Hosts
+          </Title>
+          <ul className={styles.rows}>
+            {hosts.map(host => (
+              <li key={host.id}>
+                <span>
+                  {host.name}
+                  {host.me && ' (you)'}
+                </span>
+                {hosts.length > 1 && !host.me && (
+                  <ActionButton variant="subtle" color="red" fields={{ intent: 'remove-host', person: host.id }}>
+                    Remove
+                  </ActionButton>
+                )}
+              </li>
+            ))}
+            {others.map(host => (
+              <li key={host.id}>
+                <Text c="dimmed">{host.name}</Text>
+                <ActionButton variant="default" fields={{ intent: 'add-host', person: host.id }}>
+                  Make co-host
+                </ActionButton>
+              </li>
             ))}
           </ul>
-          {shown.length === 0 && <Text>Nobody here.</Text>}
+          {others.length === 0 && (
+            <Text size="sm">
+              To add a co-host, first give them host access: open them in{' '}
+              <Anchor component={Link} to="/host/people" inherit>
+                People
+              </Anchor>
+              .
+            </Text>
+          )}
         </section>
-      )}
-
-      <section>
-        <Title order={2} size="h3">
-          Hosts
-        </Title>
-        <ul className={styles.rows}>
-          {hosts.map(host => (
-            <li key={host.id}>
-              <span>
-                {host.name}
-                {host.me && ' (you)'}
-              </span>
-              {hosts.length > 1 && !host.me && (
-                <ActionButton variant="subtle" color="red" fields={{ intent: 'remove-host', person: host.id }}>
-                  Remove
-                </ActionButton>
-              )}
-            </li>
-          ))}
-          {others.map(host => (
-            <li key={host.id}>
-              <Text c="dimmed">{host.name}</Text>
-              <ActionButton variant="default" fields={{ intent: 'add-host', person: host.id }}>
-                Make co-host
-              </ActionButton>
-            </li>
-          ))}
-        </ul>
-        {others.length === 0 && (
-          <Text size="sm">
-            To add a co-host, first give them host access: open them in{' '}
-            <Anchor component={Link} to="/host/people" inherit>
-              People
-            </Anchor>
-            .
-          </Text>
-        )}
-      </section>
+      </div>
     </Stack>
   );
 }

@@ -46,50 +46,56 @@ export default function People({ loaderData: { people } }: Route.ComponentProps)
     <Stack>
       <Title order={1}>People</Title>
       <Text>Everyone you’ve invited or might. Only hosts here can see this list.</Text>
-      <AddPeople />
-      <TextInput
-        aria-label="Search people"
-        placeholder="Search"
-        value={search}
-        onChange={event => setSearch(event.currentTarget.value)}
-      />
-      <Chip.Group value={tag} onChange={value => setTag(value as string)}>
-        <Group gap={6} role="radiogroup" aria-label="Filter by tag">
-          <Chip value="">Everyone</Chip>
-          {tags.map(one => (
-            <Chip key={one} value={one}>
-              {one}
-            </Chip>
-          ))}
-        </Group>
-      </Chip.Group>
-      <ul className={styles.rows}>
-        {shown.map(one => {
-          const next = one.tags.includes(NEXT_PARTY);
-          return (
-            <li key={one.id}>
-              <div className={styles.who}>
-                <Group gap="xs">
-                  <Anchor component={Link} to={`/host/people/${one.id}`} fw={700}>
-                    {one.name}
-                  </Anchor>
-                  {one.host && <Badge variant="light">Host</Badge>}
-                </Group>
-                <Text size="sm" c="dimmed">
-                  {[showPhone(one.phone), one.email, ...one.tags].filter(Boolean).join(', ') || 'No phone or email'}
-                </Text>
-              </div>
-              <ActionButton
-                variant={next ? 'light' : 'default'}
-                fields={{ intent: next ? 'not-next' : 'next', person: one.id }}
-              >
-                {next ? 'On the next list' : 'Next party'}
-              </ActionButton>
-            </li>
-          );
-        })}
-      </ul>
-      {shown.length === 0 && <Text>{people.length === 0 ? 'Nobody yet.' : 'Nobody matches.'}</Text>}
+      <div className={styles.mainAndSide}>
+        <div className={styles.side}>
+          <AddPeople />
+        </div>
+        <Stack className={styles.main}>
+          <TextInput
+            aria-label="Search people"
+            placeholder="Search"
+            value={search}
+            onChange={event => setSearch(event.currentTarget.value)}
+          />
+          <Chip.Group value={tag} onChange={value => setTag(value as string)}>
+            <Group gap={6} role="radiogroup" aria-label="Filter by tag">
+              <Chip value="">Everyone</Chip>
+              {tags.map(one => (
+                <Chip key={one} value={one}>
+                  {one}
+                </Chip>
+              ))}
+            </Group>
+          </Chip.Group>
+          <ul className={styles.rows}>
+            {shown.map(one => {
+              const next = one.tags.includes(NEXT_PARTY);
+              return (
+                <li key={one.id}>
+                  <div className={styles.who}>
+                    <Group gap="xs">
+                      <Anchor component={Link} to={`/host/people/${one.id}`} fw={700}>
+                        {one.name}
+                      </Anchor>
+                      {one.host && <Badge variant="light">Host</Badge>}
+                    </Group>
+                    <Text size="sm" c="dimmed">
+                      {[showPhone(one.phone), one.email, ...one.tags].filter(Boolean).join(', ') || 'No phone or email'}
+                    </Text>
+                  </div>
+                  <ActionButton
+                    variant={next ? 'light' : 'default'}
+                    fields={{ intent: next ? 'not-next' : 'next', person: one.id }}
+                  >
+                    {next ? 'On the next list' : 'Next party'}
+                  </ActionButton>
+                </li>
+              );
+            })}
+          </ul>
+          {shown.length === 0 && <Text>{people.length === 0 ? 'Nobody yet.' : 'Nobody matches.'}</Text>}
+        </Stack>
+      </div>
     </Stack>
   );
 }
