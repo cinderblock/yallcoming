@@ -71,12 +71,12 @@ A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted
 - `@cloudflare/vite-plugin` 2 refuses `wrangler.jsonc`. This project uses `cloudflare.config.ts` and the `cf` tool. `cf` wants a database ID, not a name, so `scripts/database.ts` looks it up; locally the ID is made up.
 - `cf build --mode` fails for React Router projects ("does not currently support `--mode`"), so the browser tests call `react-router build --mode test`.
 - `cf deploy` stops in CI ("last updated via the script API") when the Worker, or a secret on it, was last changed through the API. The deploy script passes `--force`: this repo is the source of the Worker's code and settings, and secrets are kept.
-- The party page with 40 guests doesn't fit the free plan's 10 ms of CPU time. Measured 2026-12-25: 80 warm loads took a median of 15 ms and at most 74 ms; 40 loads right after a deploy took a median of 18 ms and at most 221 ms. The full page with the host tools and new look, measured the same day with `cf observability tail --worker`: 80 loads took a median of 15 ms, a 90th percentile of 24 ms, and at most 367 ms.
+- The party page with 40 guests doesn't fit the free plan's 10 ms of CPU time. Measured 2026-12-25: 80 warm loads took a median of 15 ms and at most 74 ms; 40 loads right after a deploy took a median of 18 ms and at most 221 ms. The full page with the host tools and new look, measured the same day with `cf observability tail --worker`: 80 loads took a median of 15 ms, a 90th percentile of 24 ms, and at most 367 ms. Guests' accounts didn't change it: 80 loads right after that deploy took a median of 14 ms, a 90th percentile of 40 ms, and at most 306 ms.
 - The push signing key is any 32 random bytes; the public half is computed from it.
 - An iPhone Home Screen app opens at the address in its manifest and doesn't share Safari's cookies, so the manifest's address holds the keys of the guest's invites after the `#`. The manifest link needs `crossorigin="use-credentials"`, or browsers fetch it without the guest's cookie. Neither has been tried on a real iPhone yet.
 - D1's `batch` returns rows keyed by column name, so a join that selects two columns with the same name mixes them up. Use separate queries for those.
 - D1 allows 100 variables in a query, so long inserts are split up.
-- `person.home_token` isn't used any more. Drop it, and its index, in a migration of its own once the version that stopped reading it is live.
+- Dropping a column takes two deploys. Drizzle names every column it knows in `select()`, so the code has to forget the column first, and the migration follows once that code is live.
 - better-auth refuses to start without an `account` table, even with passkeys only.
 - React can't load in the Workers test runner. Keep code that needs it out of `*.server.ts` files that have tests.
 

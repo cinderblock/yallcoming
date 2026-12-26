@@ -21,8 +21,6 @@ export const person = sqliteTable('person', {
   phone: text().notNull().default(''),
   email: text().notNull().default(''),
   notes: text().notNull().default(''),
-  /** Not used any more. The next release drops it; until then the running version still reads it. */
-  homeToken: text().unique(),
   createdAt: createdAt(),
 });
 export type Person = typeof person.$inferSelect;
