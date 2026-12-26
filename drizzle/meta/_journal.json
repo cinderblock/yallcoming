@@ -29,6 +29,13 @@
       "when": 1798267300653,
       "tag": "0003_guest_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798267859050,
+      "tag": "0004_drop_home_token",
+      "breakpoints": true
     }
   ]
 }
