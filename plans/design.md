@@ -35,14 +35,28 @@ Channels sit behind one interface. Hosts get a list of who hasn't answered, when
 
 Parts a host turns on per party: a "bringing" list, photos, and contact sharing between guests who both opted in. They live in this repo; loading third-party code at run time is out of scope.
 
+## Look
+
+A screen-printed gig poster: a few flat inks, wood-type titles with a misprinted second layer, and one animated drawing per theme. The question is always "Y'all coming?", and answering tears off a ticket. A theme is data in `app/themes.ts` plus a drawing in `app/poster/motif.tsx`; a test checks that its text is readable. Guest pages are plain CSS modules. Mantine is only on host pages, so guests don't download it.
+
+## Decisions
+
+- **The Home Screen icon is the instance, not a party.** It opens a guest's own page with all their parties here. Any of a guest's invite links leads to that page, so holding one link means being that guest.
+- **The first host** gets in through a one-time link from `bun run add-host`. It lasts a day and is stored as a hash. Other hosts get a link made in People, which lasts three days. Hosts sign in with passkeys.
+- **The session secret is derived from the push signing key,** so an instance has one secret to set up.
+- **All hosts share the people list.** A party is visible only to its own hosts.
+- **The outbox is a database table.** It is sent right after a host presses Send, and a schedule every five minutes retries and queues reminders. No separate queue service.
+- **Channels are an interface** in `app/send.server.ts`. Push is the only one so far.
+- **A party ends the same day or the next.**
+
 ## Steps
 
-- [ ] 1. Test page: personal link, inviter name, RSVP, name privacy, and push signup are built. Deployed, and CPU time is measured. Still to do: try a push on a real iPhone.
-- [ ] 2. First usable party: people list, create a party, co-hosts, arrival and leaving times, who hasn't answered, answering for a guest, calendar file.
-- [ ] 3. Notifications: reminders, email, messages to all guests.
-- [ ] 4. Extras: reactions, comments, bringing list, album link, "next party" list, API.
+- [ ] 1. Test page. Built and deployed. Still to do: try a push on a real iPhone.
+- [x] 2. First usable party: people list, create a party, co-hosts, arrival and leaving times, who hasn't answered, answering for a guest, calendar file.
+- [ ] 3. Notifications: reminders and messages to guests go out by push. Still to do: email.
+- [x] 4. Extras: themes, reactions, comments, bringing list, album link, "next party" list, API.
 - [ ] 5. Combined parties.
-- [ ] 6. Later: photo uploads, contact sharing, themes, waitlist, SMS, a Docker build.
+- [ ] 6. Later: photo uploads, contact sharing, waitlist, SMS, a Docker build.
 
 ## Findings
 
@@ -51,7 +65,10 @@ Parts a host turns on per party: a "bringing" list, photos, and contact sharing 
 - `cf deploy` stops in CI ("last updated via the script API") when the Worker, or a secret on it, was last changed through the API. The deploy script passes `--force`: this repo is the source of the Worker's code and settings, and secrets are kept.
 - The party page with 40 guests doesn't fit the free plan's 10 ms of CPU time. Measured 2026-12-25: 80 warm loads took a median of 15 ms and at most 74 ms; 40 loads right after a deploy took a median of 18 ms and at most 221 ms.
 - The push signing key is any 32 random bytes; the public half is computed from it.
-- An iPhone Home Screen app opens at the address in its manifest, so each guest's manifest points at their personal link.
+- An iPhone Home Screen app opens at the address in its manifest and doesn't share Safari's cookies, so each guest's manifest points at their own page.
+- D1's `batch` returns rows keyed by column name, so a join that selects two columns with the same name mixes them up. Use separate queries for those.
+- D1 allows 100 variables in a query, so long inserts are split up.
+- React can't load in the Workers test runner. Keep code that needs it out of `*.server.ts` files that have tests.
 
 ## Things not to do
 
