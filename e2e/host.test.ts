@@ -1,20 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { passkeys } from './passkeys';
 import { script } from './script';
-
-/** A phone's passkey storage, made up by the browser. */
-async function passkeys(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-    },
-  });
-}
 
 test('strangers are sent to sign in', async ({ page }) => {
   await page.goto('/host/people');
@@ -25,7 +11,7 @@ test('strangers are sent to sign in', async ({ page }) => {
 test('a host gets in, throws a party, and hears from a guest', async ({ page, browser, baseURL }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  // The database is kept between runs, so nobody here can have been in an earlier one.
+  // The database is kept for a retry, so nobody here can have been in an earlier one.
   const digits = String(Date.now()).slice(-7);
   const run = digits.replace(/\d/g, digit => 'abcdefghij'[Number(digit)]!);
   const host = `Robin ${run}`;

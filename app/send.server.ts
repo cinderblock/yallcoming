@@ -1,10 +1,14 @@
-import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { db } from './db.server';
 import { inviteLink } from './links';
 import { type Notification, sendPush } from './push.server';
 import {
+  accountInvite,
   contact,
   delivery,
+  deviceInvite,
+  guestDevice,
+  guestSession,
   invite,
   message,
   party,
@@ -17,16 +21,46 @@ import {
 import { type Audience } from './vocabulary';
 import { hoursLabel } from './when';
 
+/** A host, or a guest about one of their invites. */
+interface Recipient {
+  person: Person;
+  inviteId: string | null;
+}
+
 /** One way to reach people. `send` says whether it reached them; false means it has no way to. */
 interface Channel {
   via: 'push' | 'email';
-  send(to: Person, notification: Notification, origin: string): Promise<boolean>;
+  send(to: Recipient, notification: Notification, origin: string): Promise<boolean>;
 }
+
+/** The browsers that opened an invite, and those signed in to an account that has it. No others may see its link. */
+const devicesWith = (inviteId: string) =>
+  db
+    .select()
+    .from(guestDevice)
+    .where(
+      or(
+        inArray(
+          guestDevice.endpoint,
+          db.select({ endpoint: deviceInvite.endpoint }).from(deviceInvite).where(eq(deviceInvite.inviteId, inviteId)),
+        ),
+        inArray(
+          guestDevice.sessionId,
+          db
+            .select({ id: guestSession.id })
+            .from(guestSession)
+            .innerJoin(accountInvite, eq(accountInvite.userId, guestSession.userId))
+            .where(eq(accountInvite.inviteId, inviteId)),
+        ),
+      ),
+    );
 
 const push: Channel = {
   via: 'push',
   async send(to, notification, origin) {
-    const devices = await db.select().from(pushSubscription).where(eq(pushSubscription.personId, to.id));
+    const devices = to.inviteId
+      ? await devicesWith(to.inviteId)
+      : await db.select().from(pushSubscription).where(eq(pushSubscription.personId, to.person.id));
     const results = await Promise.allSettled(devices.map(device => sendPush(device, notification, origin)));
     if (results.some(result => result.status === 'fulfilled' && result.value === 'sent')) return true;
     const failure = results.find(result => result.status === 'rejected');
@@ -40,8 +74,9 @@ const channels: Channel[] = [push];
 
 /** Tells one person something right away. For hosts: guests get messages, which are kept and retried. */
 export async function notify(personId: string, notification: Notification, origin: string): Promise<void> {
-  const to = await db.select().from(person).where(eq(person.id, personId)).get();
-  if (!to) return;
+  const found = await db.select().from(person).where(eq(person.id, personId)).get();
+  if (!found) return;
+  const to = { person: found, inviteId: null };
   for (const channel of channels) if (await channel.send(to, notification, origin)) return;
 }
 
@@ -119,9 +154,10 @@ async function deliver(row: typeof delivery.$inferSelect, origin: string): Promi
   if (!found) return;
 
   const notification = { title: found.title, body: found.body, path: inviteLink('', found.partyId, found.token) };
+  const to = { person: found.person, inviteId: row.inviteId };
   try {
     for (const channel of channels) {
-      if (!(await channel.send(found.person, notification, origin))) continue;
+      if (!(await channel.send(to, notification, origin))) continue;
       await db.batch([
         db.update(delivery).set({ state: 'sent' }).where(key),
         db.insert(contact).values({ inviteId: row.inviteId, via: channel.via, sentBy: found.sentBy }),

@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { generateRequestDetails } from 'web-push';
 import { db } from './db.server';
-import { pushSubscription, type PushSubscriptionRow } from './schema';
+import { guestDevice, pushSubscription, type PushSubscriptionRow } from './schema';
 
 /**
  * The push services browsers use. A guest's browser hands us the URL to post
@@ -59,7 +59,10 @@ export async function sendPush(
     redirect: 'manual',
   });
   if (response.status === 404 || response.status === 410) {
-    await db.delete(pushSubscription).where(eq(pushSubscription.endpoint, endpoint));
+    await db.batch([
+      db.delete(pushSubscription).where(eq(pushSubscription.endpoint, endpoint)),
+      db.delete(guestDevice).where(eq(guestDevice.endpoint, endpoint)),
+    ]);
     return 'gone';
   }
   if (!response.ok) {

@@ -20,11 +20,11 @@ export const meta = () => [{ title: 'Host sign-in' }, { name: 'theme-color', con
 
 export default function SignIn({ loaderData }: Route.ComponentProps) {
   const hydrated = useHydrated();
-  const [state, setState] = useState<'ready' | 'working' | 'failed'>('ready');
+  const [state, setState] = useState<'ready' | 'working' | 'failed' | 'guest'>('ready');
   const signIn = async () => {
     setState('working');
     const { error } = await authClient.signIn.passkey();
-    if (error) setState('failed');
+    if (error) setState('code' in error && error.code === 'PASSKEY_NOT_FOUND' ? 'guest' : 'failed');
     else window.location.assign(loaderData.next);
   };
   return (
@@ -34,7 +34,10 @@ export default function SignIn({ loaderData }: Route.ComponentProps) {
         <button className={styles.button} onClick={signIn} disabled={!hydrated || state === 'working'}>
           Sign in with a passkey
         </button>
-        <div role="alert">{state === 'failed' && <p className={styles.error}>That didn’t work. Try again.</p>}</div>
+        <div role="alert">
+          {state === 'failed' && <p className={styles.error}>That didn’t work. Try again.</p>}
+          {state === 'guest' && <p className={styles.error}>That passkey isn’t for hosting here. Try another one.</p>}
+        </div>
       </div>
       <p className={styles.description}>
         New phone or computer? Make a sign-in link in Settings on a device that’s signed in, or ask another host for

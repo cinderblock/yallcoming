@@ -1,10 +1,9 @@
-import { hkdfSync } from 'node:crypto';
-import { env } from 'cloudflare:workers';
 import { passkey } from '@better-auth/passkey';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { and, eq, gt } from 'drizzle-orm';
+import { authOptions, passkeyOptions, sessionSecret } from './auth-options.server';
 import { db } from './db.server';
 import * as schema from './schema';
 import { hashToken, newToken } from './tokens.server';
@@ -17,23 +16,14 @@ const usedUp = () => new APIError('BAD_REQUEST', { message: 'This link was used 
  */
 function createAuth(origin: string) {
   return betterAuth({
-    appName: 'Y’all Coming',
+    ...authOptions,
     baseURL: origin,
-    // Derived, so an instance has one secret to set up and not two.
-    secret: Buffer.from(
-      hkdfSync('sha256', Buffer.from(env.VAPID_PRIVATE_KEY, 'base64url'), '', 'yallcoming host sessions', 32),
-    ).toString('base64url'),
+    secret: sessionSecret('host'),
     database: drizzleAdapter(db, { provider: 'sqlite', schema }),
     session: { expiresIn: 60 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
-    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
-    telemetry: { enabled: false },
     plugins: [
       passkey({
-        rpID: new URL(origin).hostname,
-        rpName: 'Y’all Coming',
-        origin,
-        // The passkey is the only factor, so the device has to check it's really them.
-        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+        ...passkeyOptions(origin),
         registration: {
           requireSession: false,
           async resolveUser({ context }) {

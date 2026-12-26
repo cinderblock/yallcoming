@@ -4,12 +4,13 @@ export default [
   index('routes/home.tsx'),
   route('health', 'routes/health.ts'),
 
-  // Guests. The part of their link after the # says who they are; `key` swaps it for a cookie. No path holds a secret.
+  // Guests. The part of their link after the # opens their invite; `key` swaps it for a cookie. No path holds a secret.
   route('p/:party', 'routes/invite.tsx'),
   route('p/:party/party.ics', 'routes/invite-calendar.ts'),
   route('home', 'routes/guest-home.tsx'),
   route('home.webmanifest', 'routes/guest-manifest.ts'),
   route('home/push', 'routes/guest-push.ts'),
+  route('home/auth/*', 'routes/guest-auth.ts'),
   route('key', 'routes/key.ts'),
 
   // Hosts. Every route here needs the `hostsOnly` middleware: from the layout, or its own.

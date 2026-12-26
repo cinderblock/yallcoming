@@ -3,6 +3,7 @@
  *
  *   bun run demo-party                                       local database
  *   bun run demo-party --theme melon                         another look
+ *   bun run demo-party --links 2                             links of two guests
  *   bun run demo-party --remote --url https://party.example  a deployed instance
  */
 import { parseArgs } from 'node:util';
@@ -16,6 +17,7 @@ const { values } = parseArgs({
     remote: { type: 'boolean', default: false },
     url: { type: 'string' },
     theme: { type: 'string', default: 'porch' },
+    links: { type: 'string', default: '1' },
   },
 });
 if (values.remote && !values.url) throw new Error('--remote needs --url, the address the instance answers at');
@@ -107,4 +109,4 @@ for (const [i, emoji] of ['🎉', '🎉', '🎉', '❤️', '🔥'].entries()) {
 
 runSql(sql, !values.remote);
 
-console.log(inviteLink(base, partyId, tokens[0]!));
+for (const token of tokens.slice(0, Number(values.links))) console.log(inviteLink(base, partyId, token));

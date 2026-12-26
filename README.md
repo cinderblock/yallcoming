@@ -1,6 +1,6 @@
 # Y'all Coming
 
-Party invitations and RSVPs that you host yourself. Your guest list stays on your own instance: there are no guest accounts and no shared directory of people.
+Party invitations and RSVPs that you host yourself. Your guest list stays on your own instance: guests don't need an account, and there is no shared directory of people.
 
 ![Y’all coming? Porch lights on a dark blue poster](public/cards/porch.png)
 
@@ -13,7 +13,8 @@ Party invitations and RSVPs that you host yourself. Your guest list stays on you
 - Choose what other guests see: your full name, your first name, or "A guest".
 - Claim something to bring, leave a comment, or react.
 - Add the party to a calendar, or open the address in a map.
-- Turn on notifications. On an iPhone or iPad, add Y'all Coming to the Home Screen first. It opens to all of that guest's parties there.
+- Find every party again in the browser that opened it. To have them on other devices too, make an account with a passkey: no email, no password.
+- Turn on notifications. On an iPhone or iPad, add Y'all Coming to the Home Screen first.
 
 ## For hosts
 

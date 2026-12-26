@@ -21,7 +21,7 @@ export const person = sqliteTable('person', {
   phone: text().notNull().default(''),
   email: text().notNull().default(''),
   notes: text().notNull().default(''),
-  /** Signs a browser in as this guest. It's in their Home Screen icon and their cookie. Made when first needed. */
+  /** Not used any more. The next release drops it; until then the running version still reads it. */
   homeToken: text().unique(),
   createdAt: createdAt(),
 });
@@ -81,7 +81,7 @@ export const invite = sqliteTable(
     invitedBy: text()
       .notNull()
       .references(() => person.id),
-    /** The guest's personal link. Whoever holds it can answer as the guest. */
+    /** The guest's personal link. Whoever holds it can answer as the guest, at this party only. */
     token: text().notNull().unique(),
     /** Null until the guest answers. */
     status: text({ enum: statuses }),
@@ -107,6 +107,7 @@ const inviteId = () =>
     .notNull()
     .references(() => invite.id, { onDelete: 'cascade' });
 
+/** Browsers of hosts that get notifications. Guests' are in `guestDevice`. */
 export const pushSubscription = sqliteTable(
   'push_subscription',
   {
@@ -238,19 +239,12 @@ export const hostLink = sqliteTable('host_link', {
   expiresAt: text().notNull(),
 });
 
-// The tables below belong to better-auth, which decides their columns.
+// The tables below belong to better-auth, which decides their columns. Hosts and guests have
+// separate ones, so nothing a guest does with their account can ever make them a host.
 
 const authTime = () => integer({ mode: 'timestamp_ms' });
-const userId = () =>
-  text()
-    .notNull()
-    .references(() => user.id, { onDelete: 'cascade' });
 
-/** A person who can sign in as a host. Shares its ID with their `person` row. */
-export const user = sqliteTable('user', {
-  id: text()
-    .primaryKey()
-    .references(() => person.id, { onDelete: 'cascade' }),
+const userColumns = () => ({
   name: text().notNull(),
   /** better-auth insists on one. It is made up, and nothing is ever sent to it. */
   email: text().notNull().unique(),
@@ -260,24 +254,31 @@ export const user = sqliteTable('user', {
   updatedAt: authTime().notNull(),
 });
 
-export const session = sqliteTable(
-  'session',
-  {
-    id: text().primaryKey(),
-    userId: userId(),
-    token: text().notNull().unique(),
-    expiresAt: authTime().notNull(),
-    ipAddress: text(),
-    userAgent: text(),
-    createdAt: authTime().notNull(),
-    updatedAt: authTime().notNull(),
-  },
-  t => [index('session_user').on(t.userId)],
-);
-
-export const account = sqliteTable('account', {
+const sessionColumns = () => ({
   id: text().primaryKey(),
-  userId: userId(),
+  token: text().notNull().unique(),
+  expiresAt: authTime().notNull(),
+  ipAddress: text(),
+  userAgent: text(),
+  createdAt: authTime().notNull(),
+  updatedAt: authTime().notNull(),
+});
+
+const passkeyColumns = () => ({
+  id: text().primaryKey(),
+  name: text(),
+  publicKey: text().notNull(),
+  credentialID: text().notNull(),
+  counter: integer().notNull(),
+  deviceType: text().notNull(),
+  backedUp: integer({ mode: 'boolean' }).notNull(),
+  transports: text(),
+  aaguid: text(),
+  createdAt: authTime(),
+});
+
+const accountColumns = () => ({
+  id: text().primaryKey(),
   accountId: text().notNull(),
   providerId: text().notNull(),
   accessToken: text(),
@@ -290,6 +291,52 @@ export const account = sqliteTable('account', {
   createdAt: authTime().notNull(),
   updatedAt: authTime().notNull(),
 });
+
+/** A person who can sign in as a host. Shares its ID with their `person` row. */
+export const user = sqliteTable('user', {
+  id: text()
+    .primaryKey()
+    .references(() => person.id, { onDelete: 'cascade' }),
+  ...userColumns(),
+});
+
+const userId = () =>
+  text()
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' });
+
+export const session = sqliteTable('session', { ...sessionColumns(), userId: userId() }, t => [
+  index('session_user').on(t.userId),
+]);
+
+export const passkey = sqliteTable('passkey', { ...passkeyColumns(), userId: userId() }, t => [
+  index('passkey_user').on(t.userId),
+  index('passkey_credential').on(t.credentialID),
+]);
+
+/**
+ * A guest who wants their parties on more than one device. Not tied to a
+ * `person`: an account holds the invites its owner opened, and no others.
+ */
+export const guestUser = sqliteTable('guest_user', { id: text().primaryKey(), ...userColumns() });
+
+const guestUserId = () =>
+  text()
+    .notNull()
+    .references(() => guestUser.id, { onDelete: 'cascade' });
+
+export const guestSession = sqliteTable('guest_session', { ...sessionColumns(), userId: guestUserId() }, t => [
+  index('guest_session_user').on(t.userId),
+]);
+
+export const guestPasskey = sqliteTable('guest_passkey', { ...passkeyColumns(), userId: guestUserId() }, t => [
+  index('guest_passkey_user').on(t.userId),
+  index('guest_passkey_credential').on(t.credentialID),
+]);
+
+/** better-auth wants these two, though nobody signs in with anything but a passkey. They stay empty. */
+export const account = sqliteTable('account', { ...accountColumns(), userId: userId() });
+export const guestAccount = sqliteTable('guest_account', { ...accountColumns(), userId: guestUserId() });
 
 export const verification = sqliteTable(
   'verification',
@@ -304,20 +351,35 @@ export const verification = sqliteTable(
   t => [index('verification_identifier').on(t.identifier)],
 );
 
-export const passkey = sqliteTable(
-  'passkey',
+/** The invites saved to a guest's account. */
+export const accountInvite = sqliteTable('account_invite', { userId: guestUserId(), inviteId: inviteId() }, t => [
+  primaryKey({ columns: [t.userId, t.inviteId] }),
+  index('account_invite_invite').on(t.inviteId),
+]);
+
+/** A guest's browser that gets notifications. */
+export const guestDevice = sqliteTable(
+  'guest_device',
   {
-    id: text().primaryKey(),
-    userId: userId(),
-    name: text(),
-    publicKey: text().notNull(),
-    credentialID: text().notNull(),
-    counter: integer().notNull(),
-    deviceType: text().notNull(),
-    backedUp: integer({ mode: 'boolean' }).notNull(),
-    transports: text(),
-    aaguid: text(),
-    createdAt: authTime(),
+    /** The browser's push service URL. */
+    endpoint: text().primaryKey(),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    /** While it's signed in, it hears about every invite in the account. Signing out forgets the device. */
+    sessionId: text().references(() => guestSession.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
   },
-  t => [index('passkey_user').on(t.userId), index('passkey_credential').on(t.credentialID)],
+  t => [index('guest_device_session').on(t.sessionId)],
+);
+
+/** The invites opened in a browser that gets notifications. It never hears about the guest's others. */
+export const deviceInvite = sqliteTable(
+  'device_invite',
+  {
+    endpoint: text()
+      .notNull()
+      .references(() => guestDevice.endpoint, { onDelete: 'cascade' }),
+    inviteId: inviteId(),
+  },
+  t => [primaryKey({ columns: [t.endpoint, t.inviteId] }), index('device_invite_invite').on(t.inviteId)],
 );

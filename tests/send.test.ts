@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { db } from '~/db.server';
 import { messagesFor } from '~/hosting.server';
-import { contact, delivery, invite, message, party, pushSubscription } from '~/schema';
+import { contact, delivery, deviceInvite, guestDevice, invite, message, party } from '~/schema';
 import { queueMessage, queueReminders, sendQueued } from '~/send.server';
 import { freshDatabase } from './fixtures';
 
@@ -13,12 +13,13 @@ beforeEach(freshDatabase);
 afterEach(() => vi.restoreAllMocks());
 
 async function turnOnPush(personId: string) {
-  await db.insert(pushSubscription).values({
-    endpoint: `https://web.push.apple.com/${personId}`,
-    personId,
+  const endpoint = `https://web.push.apple.com/${personId}`;
+  await db.insert(guestDevice).values({
+    endpoint,
     p256dh: createECDH('prime256v1').generateKeys('base64url'),
     auth: randomBytes(16).toString('base64url'),
   });
+  await db.insert(deviceInvite).values({ endpoint, inviteId: `i-${personId}` });
 }
 
 const pushAnswers = (status: number) =>

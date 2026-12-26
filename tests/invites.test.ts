@@ -1,14 +1,13 @@
 import { beforeEach, expect, test } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db } from '~/db.server';
-import { currentGuest, signInGuest } from '~/guests.server';
 import { findInvite, outsideOf, partyPage, saveAnswer, saveContribution } from '~/invites.server';
 import { invite, party, person } from '~/schema';
 import { form, freshDatabase, PARTY } from './fixtures';
 
 beforeEach(freshDatabase);
 
-const inviteOf = async (who: string) => (await findInvite('party', who))!;
+const inviteOf = async (who: string) => (await findInvite(`i-${who}`))!;
 
 const answer = async (token: string, fields: Record<string, string | string[]>, answeredBy: string | null = null) =>
   saveAnswer(await inviteOf(token), form(fields), answeredBy);
@@ -23,31 +22,7 @@ test('a guest sees the co-host who invited them', async () => {
   expect((await inviteOf('bruno')).inviterName).toBe('Robin Vale');
 });
 
-const browser = (cookie = '') => new Request('https://party.example/key', { headers: { Cookie: cookie } });
-
-test('a key from an invite or an icon signs a browser in as that guest, and nothing else does', async () => {
-  const signedIn = await signInGuest(browser(), 'ada');
-  const cookie = signedIn.headers.get('Set-Cookie')!;
-  expect(cookie).toMatch(/HttpOnly/);
-  expect(cookie).toMatch(/Secure/);
-  expect(await signedIn.json()).toEqual({ same: false });
-  const mine = browser(cookie.split(';')[0]);
-  const guest = await currentGuest(mine);
-  expect(guest).toMatchObject({ id: 'ada', name: 'Ada Marsh' });
-
-  const icon = await signInGuest(mine, guest!.homeToken);
-  expect(await icon.json()).toEqual({ same: true });
-
-  const refused = await signInGuest(browser(), 'nope');
-  expect(refused.status).toBe(404);
-  expect(refused.headers.has('Set-Cookie')).toBe(false);
-  expect((await signInGuest(browser(), '')).status).toBe(404);
-  expect(await currentGuest(browser())).toBeNull();
-  expect(await currentGuest(browser('guest=nope'))).toBeNull();
-});
-
-test('someone who isn’t invited has no invite, and the outside of a party gives nothing away', async () => {
-  expect(await findInvite('party', 'robin')).toBeUndefined();
+test('the outside of a party gives nothing away', async () => {
   await db.update(party).set({ location: '12 Example Lane', description: 'The gate code is 1234' });
   const { party: row } = await inviteOf('ada');
   expect(Object.keys(outsideOf(row)).sort()).toEqual(['day', 'hours', 'theme', 'title']);

@@ -34,3 +34,7 @@
 .partyText p {
   margin: 0;
 }
+
+.note {
+  font-weight: 800;
+}

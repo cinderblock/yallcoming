@@ -22,6 +22,13 @@
       "when": 1798264641118,
       "tag": "0002_guest_home",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798267300653,
+      "tag": "0003_guest_accounts",
+      "breakpoints": true
     }
   ]
 }

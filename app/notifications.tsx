@@ -10,8 +10,25 @@ async function currentState(): Promise<State> {
   // iPhones offer push only to sites added to the Home Screen.
   if (!('PushManager' in window) || !('serviceWorker' in navigator)) return isIos() ? 'install' : 'unsupported';
   if (Notification.permission === 'denied') return 'blocked';
-  const registration = await navigator.serviceWorker.getRegistration();
-  return (await registration?.pushManager.getSubscription()) ? 'on' : 'off';
+  return (await currentSubscription()) ? 'on' : 'off';
+}
+
+const currentSubscription = async () =>
+  (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+
+/** `known`: notifications were on already, so it only refreshes what's saved about this device. */
+const save = (url: string, subscription: PushSubscription, known: boolean) =>
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ subscription, known }),
+  });
+
+/** Since the last visit they may have opened another invite, or signed in. */
+async function refresh(url: string): Promise<void> {
+  const subscription = await currentSubscription();
+  const response = subscription && (await save(url, subscription, true));
+  if (response && !response.ok) throw new Error(`Refreshing notifications: status ${response.status}`);
 }
 
 async function subscribe(url: string, pushKey: string): Promise<State> {
@@ -24,11 +41,7 @@ async function subscribe(url: string, pushKey: string): Promise<State> {
     userVisibleOnly: true,
     applicationServerKey: pushKey,
   });
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(subscription),
-  });
+  const response = await save(url, subscription, false);
   const saved = response.ok && ((await response.json()) as { result: string }).result === 'sent';
   if (!saved) {
     // Otherwise the next visit would say notifications are on.
@@ -43,8 +56,11 @@ export function useNotifications(url: string, pushKey: string) {
   const [state, setState] = useState<State>('checking');
 
   useEffect(() => {
-    void currentState().then(setState);
-  }, []);
+    void currentState().then(now => {
+      setState(now);
+      if (now === 'on') refresh(url).catch(console.error);
+    });
+  }, [url]);
 
   const turnOn = () => {
     setState('working');

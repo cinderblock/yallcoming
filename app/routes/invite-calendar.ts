@@ -1,12 +1,12 @@
 import { calendarFile } from '~/calendar';
-import { currentGuest } from '~/guests.server';
+import { heldInvite } from '~/guests.server';
 import { findInvite, requirePublicParty } from '~/invites.server';
 import { inviteLink } from '~/links';
 import type { Route } from './+types/invite-calendar';
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const [party, guest] = await Promise.all([requirePublicParty(params.party), currentGuest(request)]);
-  const row = guest && (await findInvite(party.id, guest.id));
+  const [party, held] = await Promise.all([requirePublicParty(params.party), heldInvite(request, params.party)]);
+  const row = held && (await findInvite(held));
   const { origin } = new URL(request.url);
   const file = row
     ? calendarFile(party, inviteLink(origin, party.id, row.invite.token))

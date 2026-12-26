@@ -1,6 +1,6 @@
 import { waitUntil } from 'cloudflare:workers';
 import { data, Link } from 'react-router';
-import { currentGuest } from '~/guests.server';
+import { heldInvite } from '~/guests.server';
 import {
   findInvite,
   outsideOf,
@@ -27,10 +27,10 @@ import { endOf } from '~/when';
 import type { Route } from './+types/invite';
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const [found, viewer] = await Promise.all([requirePublicParty(params.party), currentGuest(request)]);
+  const [found, held] = await Promise.all([requirePublicParty(params.party), heldInvite(request, params.party)]);
   const { origin } = new URL(request.url);
   const outside = outsideOf(found);
-  const row = viewer && (await findInvite(found.id, viewer.id));
+  const row = held && (await findInvite(held));
   if (!row) return { origin, outside, inside: null };
 
   const { invite, party, guest, inviterName, answererName } = row;
@@ -52,8 +52,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 const answerText = { going: 'is going', maybe: 'might come', no: 'can’t go' };
 
 export async function action({ request, params }: Route.ActionArgs) {
-  const viewer = await currentGuest(request);
-  const row = viewer && (await findInvite(params.party, viewer.id));
+  const held = await heldInvite(request, params.party);
+  const row = held && (await findInvite(held));
   const form = await request.formData();
   // Another guest's link may have been opened in this browser since the page loaded.
   if (!row || form.get('as') !== row.invite.id) {

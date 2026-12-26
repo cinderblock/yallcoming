@@ -70,7 +70,7 @@ test('the page works before its scripts load', async ({ browser }) => {
   await context.close();
 });
 
-test('the Home Screen icon opens all of a guest’s parties', async ({ page, browser }) => {
+test('the Home Screen icon opens the parties this browser knows', async ({ page, browser }) => {
   await page.goto(link);
   const href = await page.locator('link[rel=manifest][crossorigin=use-credentials]').getAttribute('href');
   const response = await page.request.get(href!);
@@ -124,11 +124,12 @@ test('no request has a key in its address', async ({ page }) => {
 });
 
 test('a page left open can’t answer for whoever’s link came next', async ({ page, context, baseURL }) => {
-  await page.goto(link);
+  const [first, second] = script('demo-party', '--links', '2', '--url', baseURL!).split(/\s+/);
+  await page.goto(first!);
   await expect(page.getByRole('button', { name: 'Going' })).toBeVisible();
   const other = await context.newPage();
-  await other.goto(script('demo-party', '--url', baseURL!));
-  await expect(other.getByRole('button', { name: 'Going' })).toBeVisible();
+  await other.goto(second!);
+  await expect(other.getByText('Hi Bruno Marsh!')).toBeVisible();
   await page.getByRole('button', { name: 'Maybe' }).click();
   await expect(
     page.getByText('Another invite was opened in this browser. Open your invite link and try again.'),
@@ -144,7 +145,7 @@ test('a bad link is a 404, and pages are never cached or indexed', async ({ requ
 });
 
 test('only a real push service can be subscribed', async ({ request }) => {
-  const data = { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } };
+  const data = { subscription: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } };
   expect((await request.post('/home/push', { data })).status()).toBe(401);
   await request.post('/key', { data: { key: link.split('#')[1] } });
   expect((await request.post('/home/push', { data })).status()).toBe(400);

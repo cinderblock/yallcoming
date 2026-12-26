@@ -1,5 +1,6 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
+import { inList } from './browser-invites.server';
 import { db } from './db.server';
 import { oneOf, text } from './form';
 import { guestName } from './guest-name';
@@ -41,8 +42,8 @@ export const outsideOf = (party: Party) => ({
   hours: hoursLabel(party),
 });
 
-/** One person's invite to a party. */
-export function findInvite(partyId: string, personId: string) {
+/** One guest's invite, with everything the party page says about it. */
+export function findInvite(inviteId: string) {
   return db
     .select({
       invite,
@@ -56,7 +57,7 @@ export function findInvite(partyId: string, personId: string) {
     .innerJoin(person, eq(person.id, invite.personId))
     .innerJoin(inviter, eq(inviter.id, invite.invitedBy))
     .leftJoin(answerer, eq(answerer.id, invite.answeredBy))
-    .where(and(eq(invite.partyId, partyId), eq(invite.personId, personId)))
+    .where(eq(invite.id, inviteId))
     .get();
 }
 
@@ -295,13 +296,14 @@ export async function saveContribution(party: Party, personId: string, form: For
   throw new Response('Unknown action', { status: 400 });
 }
 
-/** Every party a guest was invited to: what's coming up, soonest first, then the past, latest first. */
-export async function guestParties(personId: string) {
+/** The parties some invites are for: what's coming up, soonest first, then the past, latest first. */
+export async function partiesOf(inviteIds: string[]) {
   const rows = await db
-    .select({ status: invite.status, party })
+    .select({ status: invite.status, guest: person.name, party })
     .from(invite)
     .innerJoin(party, eq(party.id, invite.partyId))
-    .where(eq(invite.personId, personId))
+    .innerJoin(person, eq(person.id, invite.personId))
+    .where(sql`${invite.id} in ${inList(inviteIds)}`)
     .orderBy(asc(party.startsAt));
   const now = new Date();
   return {

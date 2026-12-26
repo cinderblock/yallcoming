@@ -5,7 +5,7 @@ import * as ece from 'http_ece';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { db } from '~/db.server';
 import { isPushEndpoint, sendPush, vapidPublicKey } from '~/push.server';
-import { person, pushSubscription } from '~/schema';
+import { guestDevice, person, pushSubscription } from '~/schema';
 
 const endpoint = 'https://web.push.apple.com/abc';
 const notification = { title: 'Movie Night', body: 'New start time', path: '/p/abc#key' };
@@ -57,9 +57,11 @@ test('a subscription the push service no longer knows is deleted', async () => {
   const { subscription } = device();
   await db.insert(person).values({ id: 'p1', name: 'Ada' });
   await db.insert(pushSubscription).values({ ...subscription, personId: 'p1' });
+  await db.insert(guestDevice).values(subscription);
 
   expect(await sendPush(subscription, notification, 'https://party.example')).toBe('gone');
   expect(await db.select().from(pushSubscription)).toEqual([]);
+  expect(await db.select().from(guestDevice)).toEqual([]);
 });
 
 test('any other refusal is an error, and keeps the subscription', async () => {

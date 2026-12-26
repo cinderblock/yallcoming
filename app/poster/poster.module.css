@@ -136,7 +136,8 @@
   font-size: 1.1rem;
 }
 
-.poster a {
+/* `:where`, so a party's card in the list keeps its own colors. */
+:where(.poster a) {
   color: inherit;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
@@ -453,6 +454,13 @@ textarea.input {
   cursor: default;
 }
 
+.danger {
+  composes: button;
+  border-color: #ffffff;
+  background: #b3141f;
+  color: #ffffff;
+}
+
 .quiet {
   padding: 0.5rem 0;
   border: 0;
@@ -462,6 +470,14 @@ textarea.input {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
+}
+
+.accountButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  margin-top: 0.9rem;
 }
 
 .row {

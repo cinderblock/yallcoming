@@ -2,11 +2,12 @@ import { themes } from './themes';
 
 /**
  * The Home Screen icon is this instance, never one party. It opens at
- * `startUrl`, which has to say who the person is: on an iPhone, the installed
- * app doesn't share Safari's cookies. A guest's holds their key, after the `#`.
+ * `startUrl`, which has to bring a guest's invites along, after the `#`: on an
+ * iPhone, the installed app doesn't share Safari's cookies.
  */
 const manifest = (startUrl: string) => ({
-  id: startUrl,
+  // The same whatever a guest has opened, or the browser would take it for another app.
+  id: startUrl.split('#')[0],
   start_url: startUrl,
   scope: '/',
   name: 'Y’all Coming',
