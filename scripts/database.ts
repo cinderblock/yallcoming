@@ -1,4 +1,7 @@
 /** Runs `cf d1` against this project's database, local or deployed. */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DATABASE_NAME, LOCAL_DATABASE_ID } from '../cloudflare.config';
 
 function cf(args: string[]): string {
@@ -17,4 +20,17 @@ function deployedId(): string {
 export function d1(command: string[], options: string[], local: boolean): string {
   const target = local ? [LOCAL_DATABASE_ID, '--local'] : [deployedId()];
   return cf(['d1', ...command, ...target, ...options]);
+}
+
+export const quote = (value: string | null) => (value === null ? 'NULL' : `'${value.replaceAll("'", "''")}'`);
+
+export function runSql(statements: string[], local: boolean): void {
+  const dir = mkdtempSync(join(tmpdir(), 'yallcoming-'));
+  const file = join(dir, 'run.sql');
+  try {
+    writeFileSync(file, statements.join('\n'));
+    d1(['raw'], ['--sql:file', file], local);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 }

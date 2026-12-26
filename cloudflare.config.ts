@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, triggers } from 'cf/config';
 
 export const DATABASE_NAME = 'yallcoming';
 /** Made up: `cf --local` insists on an ID. */
@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => ({
     previewUrls: false,
     // Records CPU time per request.
     observability: { enabled: true },
+    // Sends reminders, and retries messages that didn't go through.
+    triggers: [triggers.scheduled({ schedule: '*/5 * * * *' })],
     env: {
       // Deployed, it is bound by name alone, so this file is the same for every instance.
       DB: bindings.d1({ name: DATABASE_NAME, ...(mode !== 'production' && { id: LOCAL_DATABASE_ID }) }),

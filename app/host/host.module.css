@@ -1,0 +1,137 @@
+.bar {
+  background: #1b2a6b;
+  color: #fff3d6;
+}
+
+.barInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding-block: 0.5rem;
+}
+
+.brand {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: #ffc53a;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4em;
+}
+
+/* Choosing a look */
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.look {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.look input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.look span {
+  display: block;
+  padding: 0.4rem 0.7rem 0.7rem;
+  font-weight: 800;
+}
+
+.look:has(:checked) {
+  outline: 4px solid var(--mantine-primary-color-filled);
+  outline-offset: 3px;
+}
+
+.look:has(:focus-visible) {
+  outline: 4px dashed var(--mantine-color-text);
+  outline-offset: 3px;
+}
+
+/* Guest list */
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.who {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tallies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+}
+
+.tallies div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.tallies dt {
+  order: 1;
+}
+
+.tallies dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.7rem;
+}
+
+/* Stays in reach under a long list. */
+.sticky {
+  position: sticky;
+  bottom: 1rem;
+}

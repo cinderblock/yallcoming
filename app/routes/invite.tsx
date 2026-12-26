@@ -1,139 +1,135 @@
-import { Alert, Button, List, SegmentedControl, Stack, Text, Title } from '@mantine/core';
-import { data, Form, useNavigation } from 'react-router';
-import { answerInvite, otherGuests, requireInvite } from '~/invites.server';
-import { guestName } from '~/guest-name';
+import { waitUntil } from 'cloudflare:workers';
+import { data, Link } from 'react-router';
+import { homePath, partyPage, requireInvite, rsvpData, saveAnswer, saveContribution } from '~/invites.server';
 import { Notifications } from '~/notifications';
+import { PartyPage } from '~/poster/party-page';
+import styles from '~/poster/poster.module.css';
+import { Rsvp } from '~/poster/rsvp';
 import { vapidPublicKey } from '~/push.server';
-import { nameDisplays, statuses } from '~/schema';
+import { NEXT_PARTY } from '~/vocabulary';
+import { notify } from '~/send.server';
+import { addTag, hasTag } from '~/tags.server';
+import { themes } from '~/themes';
+import { endOf } from '~/when';
 import type { Route } from './+types/invite';
 
-const oneOf = <T extends string>(options: readonly T[], value: unknown) => options.find(option => option === value);
-
-export async function loader({ params }: Route.LoaderArgs) {
-  const { invite, party, guest, inviterName } = await requireInvite(params.token);
+export async function loader({ request, params }: Route.LoaderArgs) {
+  const { invite, party, guest, inviterName, answererName } = await requireInvite(params.token);
+  const page = await partyPage(party, { personId: guest.id, inviteId: invite.id });
   return {
     token: params.token,
+    home: await homePath(guest.id),
+    origin: new URL(request.url).origin,
     guestName: guest.name,
     inviterName,
-    answered: invite.answeredAt !== null,
-    status: invite.status,
-    nameDisplay: invite.nameDisplay,
-    title: party.title,
-    description: party.description,
-    location: party.location,
-    when: new Intl.DateTimeFormat('en-US', {
-      timeZone: party.timeZone,
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZoneName: 'short',
-    }).format(new Date(party.startsAt)),
-    guests: await otherGuests(party.id, invite.id),
+    answererName,
+    page,
+    rsvp: rsvpData(invite, party),
+    wantsNext: page.over && (await hasTag(guest.id, NEXT_PARTY)),
     pushKey: vapidPublicKey(),
   };
 }
 
+const answerText = { going: 'is going', maybe: 'might come', no: 'can’t go' };
+
 export async function action({ request, params }: Route.ActionArgs) {
+  const row = await requireInvite(params.token);
+  const { party, guest, invite } = row;
   const form = await request.formData();
-  const status = oneOf(statuses, form.get('status'));
-  const nameDisplay = oneOf(nameDisplays, form.get('nameDisplay'));
-  if (!status || !nameDisplay) return data({ error: 'Pick Going, Maybe, or Can’t go first.' }, { status: 400 });
-  await answerInvite(params.token, { status, nameDisplay });
-  return { error: null };
+  const intent = String(form.get('intent'));
+  const origin = new URL(request.url).origin;
+  const tellHost = (body: string) =>
+    waitUntil(notify(invite.invitedBy, { title: party.title, body, path: `/host/parties/${party.id}` }, origin));
+
+  let error: string | null;
+  if (intent === 'next') {
+    await addTag(guest.id, NEXT_PARTY);
+    error = null;
+  } else if (intent === 'answer' || intent === 'details') {
+    if (party.cancelledAt) error = 'This party is cancelled.';
+    else if (endOf(party) < new Date()) error = 'This party is over.';
+    else {
+      error = await saveAnswer(row, form, null);
+      const status = form.get('status');
+      if (!error && status && status !== invite.status) {
+        tellHost(`${guest.name} ${answerText[status as keyof typeof answerText]}.`);
+      }
+    }
+  } else {
+    error = await saveContribution(party, guest.id, form);
+    if (!error && intent === 'comment') tellHost(`${guest.name} left a comment.`);
+  }
+  return error ? data({ error, intent }, { status: 400 }) : { error: null, intent };
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [{ title: 'Y’all Coming' }];
+  const { page, origin, inviterName, token } = loaderData;
   return [
-    { title: loaderData.title },
-    { property: 'og:title', content: loaderData.title },
-    { property: 'og:description', content: `${loaderData.when}. ${loaderData.inviterName} invited you.` },
-    { tagName: 'link', rel: 'manifest', href: `/i/${loaderData.token}/manifest.webmanifest` },
+    { title: page.title },
+    { name: 'theme-color', content: themes[page.theme].paper },
+    { property: 'og:title', content: page.title },
+    { property: 'og:description', content: `${page.day}, ${page.hours}. ${inviterName} invited you.` },
+    { property: 'og:image', content: `${origin}/cards/${page.theme}.png` },
+    { property: 'og:image:width', content: '1200' },
+    { property: 'og:image:height', content: '630' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { tagName: 'link', rel: 'manifest', href: `${loaderData.home}/manifest.webmanifest` },
   ];
 }
 
-function Guests({ heading, names }: { heading: string; names: string[] }) {
-  if (names.length === 0) return null;
+export default function Invite({ loaderData, actionData }: Route.ComponentProps) {
+  const { page, rsvp, token, guestName, inviterName, answererName } = loaderData;
   return (
-    <section>
-      <Title order={2} size="h4">
-        {heading} ({names.length})
-      </Title>
-      <List listStyleType="none" mt="xs">
-        {names.map((name, i) => (
-          <List.Item key={i}>{name}</List.Item>
-        ))}
-      </List>
-    </section>
+    <PartyPage
+      party={page}
+      intro={`Hi ${guestName}! ${inviterName} invited you to`}
+      calendar={
+        !page.cancelled &&
+        !page.over && (
+          <p className={styles.where}>
+            <a href={`/i/${token}/party.ics`}>Add to calendar</a>
+          </p>
+        )
+      }
+      rsvp={
+        page.over ? (
+          <Over wantsNext={loaderData.wantsNext} />
+        ) : page.cancelled ? null : (
+          <Rsvp
+            rsvp={rsvp}
+            name={guestName}
+            partyTitle={page.title}
+            day={page.day}
+            hours={page.hours}
+            answererName={answererName}
+            result={actionData}
+          />
+        )
+      }
+      after={
+        <>
+          {!page.over && <Notifications url={`${loaderData.home}/push`} pushKey={loaderData.pushKey} />}
+          <Link to={loaderData.home}>All your parties</Link>
+        </>
+      }
+    />
   );
 }
 
-export default function Invite({ loaderData, actionData }: Route.ComponentProps) {
-  const { status } = loaderData;
-  const you = `${guestName(loaderData.guestName, loaderData.nameDisplay)} (you)`;
-  const saving = useNavigation().state !== 'idle';
+function Over({ wantsNext }: { wantsNext: boolean }) {
   return (
-    <Stack gap="lg">
-      <header>
-        <Text c="dimmed">
-          Hi {loaderData.guestName}! {loaderData.inviterName} invited you to
-        </Text>
-        <Title order={1}>{loaderData.title}</Title>
-        <Text mt="xs" fw={600}>
-          {loaderData.when}
-        </Text>
-        {loaderData.location && <Text>{loaderData.location}</Text>}
-        {loaderData.description && <Text mt="sm">{loaderData.description}</Text>}
-      </header>
-
-      <Form method="post" replace preventScrollReset>
-        <Stack gap="sm">
-          <Text size="sm" id="status">
-            Are you coming?
-          </Text>
-          <SegmentedControl
-            name="status"
-            aria-labelledby="status"
-            fullWidth
-            size="md"
-            defaultValue={loaderData.status ?? ''}
-            data={[
-              { value: 'going', label: 'Going' },
-              { value: 'maybe', label: 'Maybe' },
-              { value: 'no', label: 'Can’t go' },
-            ]}
-          />
-          <Text size="sm" id="name-display">
-            On the guest list, show me as (hosts always see your name)
-          </Text>
-          <SegmentedControl
-            name="nameDisplay"
-            aria-labelledby="name-display"
-            fullWidth
-            defaultValue={loaderData.nameDisplay}
-            data={[
-              { value: 'full', label: 'Full name' },
-              { value: 'first', label: 'First name' },
-              { value: 'hidden', label: '“A guest”' },
-            ]}
-          />
-          <Button type="submit" loading={saving}>
-            {loaderData.answered ? 'Update answer' : 'Send answer'}
-          </Button>
-          <div role="status">
-            {actionData?.error && <Alert color="red">{actionData.error}</Alert>}
-            {actionData?.error === null && !saving && (
-              <Alert color="green">Saved. {loaderData.inviterName} can see it.</Alert>
-            )}
-          </div>
-        </Stack>
-      </Form>
-
-      <Notifications token={loaderData.token} pushKey={loaderData.pushKey} />
-      <Guests heading="Going" names={[...(status === 'going' ? [you] : []), ...loaderData.guests.going]} />
-      <Guests heading="Maybe" names={[...(status === 'maybe' ? [you] : []), ...loaderData.guests.maybe]} />
-    </Stack>
+    <section>
+      <h2 className={styles.heading}>That’s a wrap</h2>
+      {wantsNext ? (
+        <p className={styles.description}>You’re on the list for the next one.</p>
+      ) : (
+        <form method="post">
+          <button className={styles.button} name="intent" value="next">
+            Invite me to the next one
+          </button>
+        </form>
+      )}
+    </section>
   );
 }

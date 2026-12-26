@@ -1,0 +1,40 @@
+import { data, Link } from 'react-router';
+import { hostContext, hostsOnly } from '~/hosts-only.server';
+import { moderate, requireParty } from '~/hosting.server';
+import { partyPage, saveContribution } from '~/invites.server';
+import { PartyPage } from '~/poster/party-page';
+import type { Route } from './+types/page';
+
+export const middleware: Route.MiddlewareFunction[] = [hostsOnly];
+
+/** The party page as guests see it. Hosts can join in, and take things down. */
+export async function loader({ params, context }: Route.LoaderArgs) {
+  const me = context.get(hostContext);
+  const party = await requireParty(params.id, me.id);
+  return { id: party.id, page: await partyPage(party, { personId: me.id, inviteId: null }) };
+}
+
+export async function action({ request, params, context }: Route.ActionArgs) {
+  const me = context.get(hostContext);
+  const party = await requireParty(params.id, me.id);
+  const form = await request.formData();
+  if (await moderate(party.id, form)) return { error: null };
+  const error = await saveContribution(party, me.id, form);
+  return error ? data({ error }, { status: 400 }) : { error: null };
+}
+
+export const meta = ({ loaderData }: Route.MetaArgs) => [{ title: loaderData?.page.title ?? 'Y’all Coming' }];
+
+export default function HostPartyPage({ loaderData: { id, page } }: Route.ComponentProps) {
+  return (
+    <PartyPage
+      party={page}
+      moderating
+      intro={
+        <>
+          This is what guests see. <Link to={`/host/parties/${id}`}>Back to hosting</Link>
+        </>
+      }
+    />
+  );
+}

@@ -1,44 +1,33 @@
-import '@mantine/core/styles.css';
-import {
-  Anchor,
-  ColorSchemeScript,
-  Container,
-  createTheme,
-  mantineHtmlProps,
-  MantineProvider,
-  Text,
-  Title,
-} from '@mantine/core';
+import '@fontsource/bowlby-one/400.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import './app.css';
+import displayFont from '@fontsource/bowlby-one/files/bowlby-one-latin-400-normal.woff2?url';
+import bodyFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 import type { ReactNode } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import type { Route } from './+types/root';
+import { Poster, PosterTitle } from './poster/poster';
+import styles from './poster/poster.module.css';
 
-const theme = createTheme({ primaryColor: 'grape', defaultRadius: 'md' });
+const preload = (href: string) =>
+  ({ rel: 'preload', href, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }) as const;
+
+export const links: Route.LinksFunction = () => [preload(displayFont), preload(bodyFont)];
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" {...mantineHtmlProps}>
+    // Host pages set their light or dark mode on <html> before React starts.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/icon-192.png" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <ColorSchemeScript defaultColorScheme="auto" />
         <Meta />
         <Links />
       </head>
       <body>
-        <MantineProvider theme={theme} defaultColorScheme="auto">
-          <Container size="xs" py="xl" component="main">
-            {children}
-          </Container>
-          <Container size="xs" pb="xl" component="footer">
-            <Text size="sm" c="dimmed">
-              Runs on <Anchor href="https://github.com/cinderblock/yallcoming">Y’all Coming</Anchor>, free software
-              under the AGPL.
-            </Text>
-          </Container>
-        </MantineProvider>
+        {children}
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -53,13 +42,13 @@ export default function App() {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   return (
-    <>
-      <Title order={1}>{missing ? 'We can’t find that page' : 'Something broke'}</Title>
-      <Text mt="sm">
+    <Poster theme="porch">
+      <PosterTitle>{missing ? 'Nobody’s home' : 'Something broke'}</PosterTitle>
+      <p className={styles.description}>
         {missing
-          ? 'If you followed an invite, ask your host to send the link again.'
+          ? 'We can’t find that page. If you followed an invite, ask your host to send the link again.'
           : 'It’s not you. Refresh the page in a minute.'}
-      </Text>
-    </>
+      </p>
+    </Poster>
   );
 }

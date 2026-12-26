@@ -20,7 +20,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     include: ['tests/**/*.test.ts'],
-    // web-push pulls in CommonJS packages the test runner can't load unbundled.
+    // CommonJS packages the test runner can't load unbundled.
     deps: {
       optimizer: {
         ssr: { enabled: true, include: ['web-push'], rolldownOptions: { external: [/^node:/, ...builtinModules] } },

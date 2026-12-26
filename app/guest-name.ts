@@ -1,4 +1,4 @@
-import type { NameDisplay } from './schema';
+import type { NameDisplay } from './vocabulary';
 
 /** A guest's name as other guests see it. */
 export function guestName(name: string, display: NameDisplay): string {

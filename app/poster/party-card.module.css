@@ -1,0 +1,41 @@
+/* A party in the list, as a strip of its poster */
+
+.party {
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.party > svg {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 45%;
+  height: 100%;
+}
+
+.partyText {
+  position: relative;
+  padding: 1.1rem 1.2rem;
+  /* Keeps the words readable where the art runs under them. */
+  background: linear-gradient(to right, var(--paper) 62%, transparent 85%);
+}
+
+.partyTitle {
+  margin: 0 0 0.3rem;
+  max-width: 62%;
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.partyText p {
+  margin: 0;
+  max-width: 62%;
+}
